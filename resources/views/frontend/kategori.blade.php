@@ -548,8 +548,8 @@
 @section('script')
     @php
         $filterMainCategories = collect($categoryTree ?? [])
-            ->map(function ($mainCategory) use ($productsJson) {
-                $count = collect($productsJson ?? [])->where('parentCategorySlug', $mainCategory->slug)->count();
+            ->map(function ($mainCategory) use ($parentCounts) {
+                $count = (int) (($parentCounts ?? [])[$mainCategory->slug] ?? 0);
                 return [
                     'slug' => $mainCategory->slug,
                     'name' => $mainCategory->name,
@@ -558,6 +558,7 @@
             })
             ->all();
         $catalogText = [
+            'loadFailed' => 'Gagal memuat produk. Coba lagi.',
             'showingRange' => __('storefront.showing_product_range', ['visible' => ':visible', 'total' => ':total']),
             'displayedRange' => __('storefront.displayed_product_range', ['visible' => ':visible', 'total' => ':total']),
             'newBadge' => __('storefront.new_badge'),
@@ -590,7 +591,14 @@
         ];
     @endphp
     <script>
-        const allProducts = @json($productsJson);
+        // Katalog per halaman dari server (FrontendController::catalogProducts); allProducts = produk yang sudah dimuat.
+        let allProducts = @json($productsJson);
+        let productsTotal = @json($productsTotal ?? 0);
+        let itemFacets = @json($itemFacets ?? []);
+        let variantFacets = @json((object) ($variantFacets ?? []));
+        const catalogUrl = @json($catalogUrl);
+        let catalogPage = 1;
+        let catalogRequest = 0;
         const filterMainCategories = @json($filterMainCategories);
         const initialParentSlug = @json($selectedParentSlug ?? '');
         const initialCategorySlug = @json($selectedCategorySlug ?? '');
@@ -610,15 +618,64 @@
 
         let selectedVariantFilters = {};
         let activeCategorySlug = initialCategorySlug;
-        let filteredProducts = [...allProducts];
         let viewMode = 'grid';
         let searchQuery = '';
         const productPageSize = 12;
         const filterOptionPreviewLimit = 4;
-        let visibleProductCount = productPageSize;
         let currentRenderedProducts = [...allProducts];
 
-        function activateVisualCategory(categorySlug, categoryName) {
+        function catalogParams(page, withFacets, extra = {}) {
+            const params = new URLSearchParams();
+            Array.from(document.querySelectorAll('.filter-cat:checked')).forEach((input) => params.append('parents[]', input.value));
+            const item = document.querySelector('.filter-item:checked')?.value || activeCategorySlug;
+            if (item) params.set('item', item);
+            if (searchQuery) params.set('q', searchQuery);
+            if (document.getElementById('filterStock')?.checked) params.set('stock', '1');
+            const ratingMin = Number(document.getElementById('ratingMin')?.value || 0);
+            if (ratingMin > 0) params.set('rating', String(ratingMin));
+            Object.entries(selectedVariantFilters).forEach(([name, values]) => values.forEach((value) => params.append(`variants[${name}][]`, value)));
+            params.set('sort', document.getElementById('sortSel')?.value || 'newest');
+            params.set('page', String(page));
+            params.set('per_page', String(productPageSize));
+            if (withFacets) params.set('facets', '1');
+            Object.entries(extra).forEach(([key, value]) => params.set(key, value));
+            return params;
+        }
+
+        async function fetchCatalog({ append = false, facets = false } = {}) {
+            const ticket = ++catalogRequest;
+            const page = append ? catalogPage + 1 : 1;
+            const loadMoreBtn = document.getElementById('loadMoreBtn');
+            if (loadMoreBtn) loadMoreBtn.disabled = true;
+            document.getElementById('prodGrid')?.setAttribute('aria-busy', 'true');
+            try {
+                const res = await fetch(`${catalogUrl}?${catalogParams(page, facets)}`, { headers: { Accept: 'application/json' } });
+                if (!res.ok) throw new Error(String(res.status));
+                const json = await res.json();
+                if (ticket !== catalogRequest) return;
+                if (facets && json.facets) {
+                    itemFacets = Array.isArray(json.facets.items) ? json.facets.items : [];
+                    variantFacets = json.facets.variants || {};
+                    renderFilterItems();
+                    renderFilterVariants();
+                }
+                allProducts = append ? [...allProducts, ...json.data] : json.data;
+                productsTotal = Number(json.total || 0);
+                catalogPage = Number(json.page || page);
+                render(allProducts, false);
+                initWishlistStatus();
+                saveCatalogState();
+            } catch (_) {
+                if (ticket === catalogRequest) showToast(catalogText.loadFailed);
+            } finally {
+                if (ticket === catalogRequest) {
+                    if (loadMoreBtn) loadMoreBtn.disabled = false;
+                    document.getElementById('prodGrid')?.removeAttribute('aria-busy');
+                }
+            }
+        }
+
+        async function activateVisualCategory(categorySlug, categoryName) {
             const finder = document.getElementById('visualProductFinder');
             if (!finder) return;
 
@@ -638,8 +695,9 @@
             document.getElementById('visualFinderTitle').textContent = categoryName;
             document.getElementById('visualFinderAllLink').href = `${kategoriBaseUrl}?parent=${encodeURIComponent(visualFinderParentSlug)}&category=${encodeURIComponent(categorySlug)}`;
 
-            const products = allProducts.filter((product) => product.categorySlug === categorySlug).slice(0, 4);
             const container = document.getElementById('visualFinderProducts');
+            const products = await fetch(`${catalogUrl}?${new URLSearchParams({ item: categorySlug, per_page: '4', sort: 'sold' })}`, { headers: { Accept: 'application/json' } })
+                .then((res) => res.ok ? res.json() : { data: [] }).then((json) => json.data || []).catch(() => []);
             if (!products.length) {
                 container.innerHTML = '<p class="rounded-xl bg-slate-50 p-4 text-center text-xs leading-5 text-slate-500">Belum ada produk aktif pada kategori ini.</p>';
                 return;
@@ -709,36 +767,6 @@
             viewMode = state.viewMode === 'list' ? 'list' : 'grid';
         }
 
-        function getFiltered() {
-            const cats = Array.from(document.querySelectorAll('.filter-cat:checked')).map(c => c.value);
-            const item = document.querySelector('.filter-item:checked')?.value || activeCategorySlug;
-            const activeVariantGroups = Object.entries(selectedVariantFilters).filter(([, values]) => values.size > 0);
-            const stockOnly = document.getElementById('filterStock')?.checked;
-            const ratingMin = Number(document.getElementById('ratingMin')?.value || 0);
-            return allProducts.filter((p) => {
-                const catMatch = cats.length === 0 || cats.includes(p.parentCategorySlug);
-                const itemMatch = item === '' || p.categorySlug === item;
-                const combinations = Array.isArray(p.variantCombinations) ? p.variantCombinations : [];
-                const variantMatch = combinations.length > 0
-                    ? combinations.some((combination) => {
-                        if (stockOnly && Number(combination.stock || 0) < 1) return false;
-                        const attributes = Array.isArray(combination.attributes) ? combination.attributes : [];
-                        return activeVariantGroups.every(([name, values]) => attributes.some((attribute) =>
-                            normalizeFilterValue(attribute.key || attribute.name) === name
-                                && values.has(normalizeFilterValue(attribute.value))
-                        ));
-                    })
-                    : activeVariantGroups.every(([name, values]) => Array.isArray(p.variants) && p.variants.some((variant) =>
-                        normalizeFilterValue(variant.key || variant.name) === name
-                            && values.has(normalizeFilterValue(variant.value))
-                    ));
-                const searchMatch = !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase());
-                const stockMatch = combinations.length > 0 || !stockOnly || Number(p.stock || 0) > 0;
-                const ratingMatch = Number(p.rating || 0) >= ratingMin;
-                return catMatch && itemMatch && variantMatch && searchMatch && stockMatch && ratingMatch;
-            });
-        }
-
         function render(prods, resetVisible = true) {
             const grid = document.getElementById('prodGrid');
             const empty = document.getElementById('emptyState');
@@ -747,11 +775,10 @@
             const loadMoreInfo = document.getElementById('loadMoreInfo');
 
             currentRenderedProducts = [...prods];
-            if (resetVisible) visibleProductCount = productPageSize;
-            const visibleProducts = currentRenderedProducts.slice(0, visibleProductCount);
+            const visibleProducts = currentRenderedProducts;
 
             document.getElementById('resultCount').textContent = catalogText.showingRange
-                .replace(':visible', visibleProducts.length).replace(':total', currentRenderedProducts.length);
+                .replace(':visible', visibleProducts.length).replace(':total', productsTotal);
 
             if (prods.length === 0) {
                 grid.innerHTML = '';
@@ -760,10 +787,10 @@
                 return;
             }
             empty.classList.add('hidden');
-            loadMoreWrapper.classList.toggle('hidden', currentRenderedProducts.length <= productPageSize);
-            loadMoreBtn.classList.toggle('hidden', visibleProducts.length >= currentRenderedProducts.length);
+            loadMoreWrapper.classList.toggle('hidden', productsTotal <= productPageSize);
+            loadMoreBtn.classList.toggle('hidden', visibleProducts.length >= productsTotal);
             loadMoreInfo.textContent = catalogText.displayedRange
-                .replace(':visible', visibleProducts.length).replace(':total', currentRenderedProducts.length);
+                .replace(':visible', visibleProducts.length).replace(':total', productsTotal);
 
             const gridCols = viewMode === 'grid' ? 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4' :
                 'grid grid-cols-1 gap-4';
@@ -869,19 +896,7 @@
             }
 
             const previousItem = document.querySelector('.filter-item:checked')?.value || activeCategorySlug || initialCategorySlug;
-            const items = new Map();
-            allProducts
-                .filter((product) => categories.includes(product.parentCategorySlug))
-                .forEach((product) => {
-                    if (!product.categorySlug) return;
-                    const current = items.get(product.categorySlug) || {
-                        name: product.categoryName || product.categorySlug,
-                        count: 0,
-                    };
-                    current.count++;
-                    items.set(product.categorySlug, current);
-                });
-
+            const items = new Map(itemFacets.map((item) => [item.slug, { name: item.name || item.slug, count: Number(item.count || 0) }]));
             container.innerHTML = Array.from(items.entries())
                 .sort((a, b) => a[1].name.localeCompare(b[1].name, 'id'))
                 .map(([slug, item]) => `<label class="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
@@ -924,24 +939,17 @@
                 return;
             }
 
-            const groups = new Map();
-            allProducts.filter((product) => product.categorySlug === item).forEach((product) => {
-                (Array.isArray(product.variants) ? product.variants : []).forEach((variant) => {
-                    const key = normalizeFilterValue(variant.key || variant.name);
-                    const name = String(variant.name || '').trim();
-                    const value = String(variant.value || '').trim();
-                    if (!key || !name || !value) return;
-                    if (!groups.has(key)) groups.set(key, { label: name, values: new Map() });
-                    groups.get(key).values.set(normalizeFilterValue(value), value);
-                });
-            });
-
+            const groups = new Map(Object.entries(variantFacets || {}).map(([key, group]) => [key, {
+                label: group.label,
+                values: new Map(Object.entries(group.values || {})),
+            }]));
             const renderGroup = ([groupKey, group], expanded = false) => {
                 const name = group.label;
                 const values = group.values;
                 const valueItems = Array.from(values.entries()).map(([key, label]) => `
                     <label class="filter-variant-option flex items-center gap-2 cursor-pointer group" data-search-value="${escapeHtml(normalizeFilterValue(label))}">
                         <input type="checkbox" class="filter-variant w-4 h-4 rounded accent-blue-500"
+                            ${selectedVariantFilters[groupKey]?.has(key) ? 'checked' : ''}
                             data-variant-name="${encodeURIComponent(groupKey)}"
                             data-variant-value="${encodeURIComponent(key)}"
                             onchange="applyVariantFilter()" />
@@ -1113,9 +1121,8 @@
         }
 
         function applyFilter() {
-            filteredProducts = getFiltered();
             renderActiveChips();
-            sortProds();
+            fetchCatalog();
         }
 
         function applyCategoryFilter() {
@@ -1123,14 +1130,16 @@
             selectedVariantFilters = {};
             renderFilterItems();
             renderFilterVariants();
-            applyFilter();
+            renderActiveChips();
+            fetchCatalog({ facets: true });
         }
 
         function applyItemFilter() {
             activeCategorySlug = document.querySelector('.filter-item:checked')?.value || '';
             selectedVariantFilters = {};
             renderFilterVariants();
-            applyFilter();
+            renderActiveChips();
+            fetchCatalog({ facets: true });
         }
 
         function resetFilter() {
@@ -1159,26 +1168,20 @@
             if (filterStock) filterStock.checked = false;
             if (ratingMin) ratingMin.value = '0';
             activeCategorySlug = '';
+            itemFacets = [];
+            variantFacets = {};
             renderFilterItems();
             renderFilterVariants();
-            applyFilter();
+            renderActiveChips();
+            fetchCatalog({ facets: true });
         }
 
         function sortProds() {
-            const val = document.getElementById('sortSel').value;
-            let prods = [...filteredProducts];
-            if (val === 'cheap') prods.sort((a, b) => a.price - b.price);
-            else if (val === 'expensive') prods.sort((a, b) => b.price - a.price);
-            else if (val === 'rating') prods.sort((a, b) => b.rating - a.rating);
-            else if (val === 'sold') prods.sort((a, b) => b.sold - a.sold);
-            else prods.sort((a, b) => b.id - a.id);
-            render(prods);
-            saveCatalogState();
+            fetchCatalog();
         }
 
         function loadMoreProducts() {
-            visibleProductCount += productPageSize;
-            render(currentRenderedProducts, false);
+            fetchCatalog({ append: true });
         }
 
         function cycleSortMobile() {
@@ -1209,7 +1212,7 @@
                 document.getElementById('gridViewBtn').className =
                     'hidden sm:block p-2 rounded-lg bg-white border border-slate-200 text-slate-400 hover:text-slate-600';
             }
-            render(getFiltered());
+            render(allProducts, false);
         }
 
         function searchProducts() {
@@ -1487,9 +1490,16 @@
         renderFilterCategories();
         renderFilterItems();
         renderFilterVariants();
-        restoreCatalogState();
-        applyVariantFilter();
-        initWishlistStatus();
+        if (sessionStorage.getItem(catalogStateKey)) {
+            // Saringan tersimpan (kembali dari detail produk): muat ulang halaman pertama + pilihan filternya dari server.
+            restoreCatalogState();
+            applyVariantFilter();
+            fetchCatalog({ facets: true });
+        } else {
+            render(allProducts, false);
+            renderActiveChips();
+            initWishlistStatus();
+        }
         if (initialVisualCategorySlug) {
             activateVisualCategory(initialVisualCategorySlug, initialVisualCategoryName);
         }

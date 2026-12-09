@@ -116,6 +116,13 @@
                 </div>
 
                 <div id="searchResultGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4"></div>
+                <div id="searchLoadMoreWrapper" class="hidden mt-8 flex justify-center">
+                    <button type="button" id="searchLoadMoreBtn" onclick="loadMoreResults()"
+                        class="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-colors disabled:opacity-50">
+                        Muat Lagi
+                        <i class="ri-arrow-down-s-line text-lg"></i>
+                    </button>
+                </div>
                 <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-100">
                     <div class="text-5xl mb-3">🔎</div>
                     <p class="text-lg font-semibold text-slate-700">{{ __('storefront.product_not_found') }}</p>
@@ -145,8 +152,15 @@
 @endphp
 <script>
     const query = @json($query);
-    const allProducts = @json($results ?? []);
+    // Hasil cari per halaman dari server (FrontendController::catalogProducts view=search).
+    let allProducts = @json($results ?? []);
+    let resultsTotal = @json($resultsTotal ?? 0);
     const searchMainCategories = @json($searchMainCategories ?? []);
+    const searchVariantFacets = @json((object) ($searchVariantFacets ?? []));
+    const catalogUrl = @json($catalogUrl ?? '');
+    const searchPageSize = 24;
+    let searchPage = 1;
+    let searchRequest = 0;
     const searchText = @json($searchText);
     const filterOptionPreviewLimit = 4;
     let selectedVariantFilters = {};
@@ -195,19 +209,13 @@
 
     function renderVariantFilters() {
         const container = document.getElementById('variantFilterList');
-        const groups = new Map();
-        allProducts.forEach(product => {
-            (Array.isArray(product.variants) ? product.variants : []).forEach(variant => {
-                const name = String(variant.name || '').trim();
-                const value = String(variant.value || '').trim();
-                if (!name || !value) return;
-                if (!groups.has(name)) groups.set(name, new Map());
-                groups.get(name).set(normalizeFilterValue(value), value);
-            });
-        });
-
-        container.innerHTML = Array.from(groups.entries()).map(([name, values]) => {
-            const groupKey = normalizeFilterValue(name);
+        const groups = new Map(Object.entries(searchVariantFacets || {}).map(([key, group]) => [key, {
+            label: group.label,
+            values: new Map(Object.entries(group.values || {})),
+        }]));
+        container.innerHTML = Array.from(groups.entries()).map(([groupKey, group]) => {
+            const name = group.label;
+            const values = group.values;
             return `<div class="filter-variant-group flat-filter-section" data-variant-group="${encodeURIComponent(groupKey)}">
                 <button type="button"
                     class="filter-variant-group-toggle flex w-full items-center justify-between gap-3 text-left"
@@ -290,38 +298,38 @@
         });
     }
 
-    function getFilteredProducts() {
+    async function fetchResults(append = false) {
         collectVariantFilters();
-        const selectedCats = Array.from(document.querySelectorAll('.filter-cat:checked')).map(el => el.value);
-        const stockOnly = document.getElementById('filterStock').checked;
-        const ratingMin = Number(document.getElementById('ratingMin').value || 0);
-        const activeVariantGroups = Object.entries(selectedVariantFilters).filter(([, values]) => values.size > 0);
-
-        let items = allProducts.filter(product => {
-            const categoryMatch = selectedCats.length === 0 || selectedCats.includes(product.parentCategorySlug);
-            const stockMatch = !stockOnly || Number(product.stock || 0) > 0;
-            const ratingMatch = Number(product.rating || 0) >= ratingMin;
-            const variantMatch = activeVariantGroups.length === 0 || activeVariantGroups.every(([name, values]) =>
-                Array.isArray(product.variants) && product.variants.some(variant => normalizeFilterValue(variant.name) === name && values.has(normalizeFilterValue(variant.value)))
-            );
-            return categoryMatch && stockMatch && ratingMatch && variantMatch;
-        });
-
+        const ticket = ++searchRequest;
+        const page = append ? searchPage + 1 : 1;
         const sort = document.getElementById('sortSel').value;
-        if (sort === 'cheap') items.sort((a,b) => a.price - b.price);
-        else if (sort === 'expensive') items.sort((a,b) => b.price - a.price);
-        else if (sort === 'rating') items.sort((a,b) => b.rating - a.rating || b.sold - a.sold);
-        else if (sort === 'sold') items.sort((a,b) => b.sold - a.sold || b.rating - a.rating);
-        else if (sort === 'newest') items.sort((a,b) => b.id - a.id);
-        else items.sort((a,b) => {
-            const aq = String(a.name || '').toLowerCase().includes(String(query || '').toLowerCase()) ? 2 : 0;
-            const bq = String(b.name || '').toLowerCase().includes(String(query || '').toLowerCase()) ? 2 : 0;
-            const ar = Number(a.rating || 0) * 10 + Number(a.sold || 0);
-            const br = Number(b.rating || 0) * 10 + Number(b.sold || 0);
-            return (bq + br) - (aq + ar);
-        });
+        const params = new URLSearchParams({ view: 'search', q: query || '', page: String(page), per_page: String(searchPageSize),
+            sort: sort === 'relevant' ? 'relevance' : sort });
+        document.querySelectorAll('.filter-cat:checked').forEach((el) => params.append('parents[]', el.value));
+        if (document.getElementById('filterStock').checked) params.set('stock', '1');
+        const ratingMin = Number(document.getElementById('ratingMin').value || 0);
+        if (ratingMin > 0) params.set('rating', String(ratingMin));
+        Object.entries(selectedVariantFilters).forEach(([name, values]) => values.forEach((value) => params.append(`variants[${name}][]`, value)));
+        const button = document.getElementById('searchLoadMoreBtn');
+        if (button) button.disabled = true;
+        try {
+            const res = await fetch(`${catalogUrl}?${params}`, { headers: { Accept: 'application/json' } });
+            if (!res.ok) throw new Error(String(res.status));
+            const json = await res.json();
+            if (ticket !== searchRequest) return;
+            allProducts = append ? [...allProducts, ...json.data] : json.data;
+            resultsTotal = Number(json.total || 0);
+            searchPage = Number(json.page || page);
+            renderProducts(allProducts);
+        } catch (_) {
+            if (ticket === searchRequest) document.getElementById('searchMeta').textContent = 'Gagal memuat produk. Coba lagi.';
+        } finally {
+            if (ticket === searchRequest && button) button.disabled = false;
+        }
+    }
 
-        return items;
+    function loadMoreResults() {
+        fetchResults(true);
     }
 
     function renderActiveChips() {
@@ -343,10 +351,11 @@
     function renderProducts(products) {
         const grid = document.getElementById('searchResultGrid');
         const empty = document.getElementById('emptyState');
-        document.getElementById('resultCount').textContent = searchText.showingProducts.replace(':count', products.length);
+        document.getElementById('resultCount').textContent = searchText.showingProducts.replace(':count', resultsTotal);
         document.getElementById('searchMeta').textContent = query
-            ? searchText.showingResultsFor.replace(':count', products.length).replace(':query', query)
-            : searchText.showingProducts.replace(':count', products.length);
+            ? searchText.showingResultsFor.replace(':count', resultsTotal).replace(':query', query)
+            : searchText.showingProducts.replace(':count', resultsTotal);
+        document.getElementById('searchLoadMoreWrapper')?.classList.toggle('hidden', products.length >= resultsTotal);
 
         if (!products.length) {
             grid.innerHTML = '';
@@ -384,9 +393,9 @@
     }
 
     function applyFilters() {
-        const products = getFilteredProducts();
+        collectVariantFilters();
         renderActiveChips();
-        renderProducts(products);
+        fetchResults();
     }
 
     function resetFilters() {
@@ -556,6 +565,7 @@
     syncMobileFilterDrawerMode();
     renderCategoryFilters();
     renderVariantFilters();
-    applyFilters();
+    renderActiveChips();
+    renderProducts(allProducts);
 </script>
 @endsection

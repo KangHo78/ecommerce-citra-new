@@ -81,7 +81,8 @@ class StorefrontDesignSystemTest extends TestCase
     public function test_product_without_an_image_uses_the_local_storefront_placeholder(): void
     {
         $this->seed();
-        ProductVariant::query()->firstOrFail()->update(['image' => null]);
+        // Halaman depan hanya memuat halaman pertama katalog: kosongkan foto semua varian supaya pasti tampil.
+        ProductVariant::query()->update(['image' => null]);
 
         $this->get(route('frontend.index'))
             ->assertOk()

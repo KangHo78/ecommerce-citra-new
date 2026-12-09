@@ -344,6 +344,7 @@ Route::name('frontend.')->group(function () {
         ->middleware('throttle:storefront-search')
         ->name('search.suggestions');
     Route::get('/kategori', [FrontendController::class, 'kategori'])->name('kategori');
+    Route::get('/katalog/produk', [FrontendController::class, 'catalogProducts'])->name('catalog.products')->middleware('throttle:120,1');
     Route::get('/detail-produk/{slug?}', [FrontendController::class, 'detailProduk'])->name('detail-produk');
     Route::get('/lacak-pesanan', [OrderTrackingController::class, 'index'])->name('order-tracking.index');
     Route::post('/lacak-pesanan', [OrderTrackingController::class, 'verify'])->name('order-tracking.verify');
