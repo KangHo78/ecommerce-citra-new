@@ -18,6 +18,7 @@ use App\Models\TransactionProductReview;
 use App\Models\UserNotification;
 use App\Models\Wishlist;
 use App\Services\MembershipTierService;
+use App\Services\StorefrontCatalog;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -25,7 +26,11 @@ class FrontendController extends Controller
 {
     public function index()
     {
-        $products = $this->buildFrontendProducts();
+        $catalog = $this->catalog();
+        $filters = StorefrontCatalog::filters(['sort' => 'sold']);
+        $firstPage = $catalog->page($filters, 1, 12);
+        $recommended = $catalog->page(StorefrontCatalog::filters(['sort' => 'rating']), 1, 10);
+        $parentCounts = $catalog->parentCounts();
         $flashSaleData = $this->buildActiveFlashSaleData();
         $mainCategories = MainCategory::query()
             ->orderBy('name')
@@ -35,7 +40,7 @@ class FrontendController extends Controller
                 'name' => (string) $c->name,
                 'icon' => $this->homeCategoryIcon((string) $c->name),
                 'image' => $this->resolveMainCategoryImage($c->image),
-                'count' => collect($products['home'])->where('parentCategorySlug', (string) $c->slug)->count(),
+                'count' => (int) ($parentCounts[(string) $c->slug] ?? 0),
             ])
             ->values()
             ->all();
@@ -82,7 +87,11 @@ class FrontendController extends Controller
             ->get();
 
         return view('frontend.index', [
-            'productsJson' => $products['home'],
+            'productsJson' => $this->productCards($firstPage['data'])['home'],
+            'productsTotal' => $firstPage['total'],
+            'recommendedJson' => $this->productCards($recommended['data'])['home'],
+            'homeVariantFacets' => $catalog->variantFacets($filters),
+            'catalogUrl' => route('frontend.catalog.products'),
             'flashSale' => $flashSaleData['featured'],
             'homeFilterCategories' => $homeCategories,
             'homeMainCategories' => $mainCategories,
@@ -94,7 +103,7 @@ class FrontendController extends Controller
 
     public function kategori()
     {
-        $products = $this->buildFrontendProducts();
+        $catalog = $this->catalog();
         $categoryTree = MainCategory::query()
             ->with([
                 'categoryDetails' => fn ($q) => $q->orderBy('name'),
@@ -115,8 +124,16 @@ class FrontendController extends Controller
             ?? $selectedParent?->name
             ?? 'Semua Kategori';
 
+        $filters = StorefrontCatalog::filters(['parents' => $selectedParentSlug !== '' ? [$selectedParentSlug] : [], 'item' => $selectedCategorySlug]);
+        $firstPage = $catalog->page($filters, 1, 12);
+
         return view('frontend.kategori', [
-            'productsJson' => $products['category'],
+            'productsJson' => $this->productCards($firstPage['data'])['category'],
+            'productsTotal' => $firstPage['total'],
+            'parentCounts' => $catalog->parentCounts(),
+            'itemFacets' => $catalog->itemFacets($filters),
+            'variantFacets' => $selectedCategorySlug !== '' ? $catalog->variantFacets($filters) : [],
+            'catalogUrl' => route('frontend.catalog.products'),
             'categoryTree' => $categoryTree,
             'selectedLabel' => $selectedLabel,
             'selectedParentSlug' => $selectedParentSlug,
@@ -156,40 +173,24 @@ class FrontendController extends Controller
     public function search(Request $request)
     {
         $query = trim((string) $request->query('q', ''));
+        $catalog = $this->catalog();
+        $filters = StorefrontCatalog::filters(['q' => $query, 'sort' => 'relevance']);
+        $page = $catalog->page($filters, 1, 24);
 
-        $productsQuery = Product::query()
-            ->with([
-                'company',
-                'mainCategory.defaultSpecificationTemplate.fields.definition',
-                'categoryDetail.specificationTemplate.fields.definition',
-                'productVariants.variant',
-                'productVariants.attributeValues.definition',
-                'flashSaleItems.flashSale',
-            ])
-            ->storefrontVisible();
+        return view('frontend.search-results', [
+            'query' => $query,
+            'results' => $this->searchCards($page['data']),
+            'resultsTotal' => $page['total'],
+            'searchMainCategories' => $catalog->parentFacets($filters),
+            'searchVariantFacets' => $catalog->variantFacets($filters),
+            'catalogUrl' => route('frontend.catalog.products'),
+        ]);
+    }
 
-        if ($query !== '') {
-            $q = strtolower($query);
-            $productsQuery->where(function ($builder) use ($q) {
-                $builder
-                    ->whereRaw('LOWER(name) like ?', ['%'.$q.'%'])
-                    ->orWhereRaw('LOWER(description) like ?', ['%'.$q.'%'])
-                    ->orWhereHas('mainCategory', fn ($mq) => $mq->whereRaw('LOWER(name) like ?', ['%'.$q.'%']))
-                    ->orWhereHas('categoryDetail', fn ($cq) => $cq->whereRaw('LOWER(name) like ?', ['%'.$q.'%']))
-                    ->orWhereHas('productVariants.variant', function ($vq) use ($q) {
-                        $vq->whereRaw('LOWER(name) like ?', ['%'.$q.'%'])
-                            ->orWhereRaw('LOWER(value) like ?', ['%'.$q.'%']);
-                    })
-                    ->orWhereHas('productVariants.attributeValues', function ($aq) use ($q) {
-                        $aq->whereRaw('LOWER(COALESCE(value_text, "")) like ?', ['%'.$q.'%'])
-                            ->orWhereRaw('CAST(value_number as CHAR) like ?', ['%'.$q.'%'])
-                            ->orWhereHas('definition', fn ($dq) => $dq->whereRaw('LOWER(name) like ?', ['%'.$q.'%']));
-                    });
-            });
-        }
-
-        $products = $productsQuery->orderByDesc('id')->get();
-
+    /** Kartu hasil cari untuk satu halaman produk. */
+    private function searchCards(iterable $products): array
+    {
+        $products = collect($products);
         $soldByProduct = TransactionDetail::query()
             ->selectRaw('product_id, SUM(quantity) as total_qty')
             ->whereIn('product_id', $products->pluck('id'))
@@ -255,25 +256,7 @@ class FrontendController extends Controller
             ];
         })->filter()->values()->all();
 
-        $searchMainCategories = $products
-            ->pluck('mainCategory')
-            ->filter()
-            ->unique('slug')
-            ->map(function ($category) use ($items) {
-                return [
-                    'slug' => (string) $category->slug,
-                    'name' => (string) $category->name,
-                    'count' => collect($items)->where('parentCategorySlug', (string) $category->slug)->count(),
-                ];
-            })
-            ->values()
-            ->all();
-
-        return view('frontend.search-results', [
-            'query' => $query,
-            'results' => $items,
-            'searchMainCategories' => $searchMainCategories,
-        ]);
+        return $items;
     }
 
     public function detailProduk(?string $slug = null)
@@ -889,33 +872,21 @@ class FrontendController extends Controller
         return view('frontend.profil', compact('user', 'addresses', 'transactions', 'notifications', 'wishlists', 'profileStats', 'membershipSummary', 'taxProfiles'));
     }
 
-    private function buildFrontendProducts(): array
+    private function catalog(): StorefrontCatalog
     {
-        $deliveredStatuses = [
-            'paid',
-            'settlement',
-            'capture',
-            'process',
-            'processing',
-            'kirim',
-            'shipping',
-            'shipped',
-            'selesai',
-            'completed',
-            'delivered',
-        ];
+        return app(StorefrontCatalog::class)->withPairs(fn (Product $product, ProductVariant $variant) => $this->buildVariantFilterPairs($product, $variant));
+    }
 
-        $products = Product::with([
-            'company',
-            'mainCategory.defaultSpecificationTemplate.fields.definition',
-            'categoryDetail.specificationTemplate.fields.definition',
-            'productVariants.variant',
-            'productVariants.attributeValues.definition',
-            'flashSaleItems.flashSale',
-        ])
-            ->storefrontVisible()
-            ->latest()
-            ->get();
+    /**
+     * Kartu produk untuk tampilan katalog (beranda, kategori). Hanya untuk produk satu halaman; data terjual, ulasan,
+     * dan wishlist dihitung untuk produk itu saja. $offset = posisi produk pertama (penanda "terlaris"/"baru").
+     *
+     * @return array{home: list<array>, category: list<array>}
+     */
+    private function productCards(iterable $products, int $offset = 0): array
+    {
+        $products = collect($products);
+        $deliveredStatuses = StorefrontCatalog::DELIVERED;
         $productIds = $products->pluck('id')->filter()->values()->all();
 
         $soldMap = TransactionDetail::query()
@@ -948,7 +919,8 @@ class FrontendController extends Controller
         $home = [];
         $category = [];
 
-        foreach ($products as $idx => $product) {
+        foreach ($products->values() as $i => $product) {
+            $idx = $offset + $i;
             $variant = $product->productVariants->first();
             if (! $variant) {
                 continue;
@@ -1074,6 +1046,22 @@ class FrontendController extends Controller
             'home' => array_values($home),
             'category' => array_values($category),
         ];
+    }
+
+    /** Satu halaman katalog (JSON) untuk beranda, kategori, dan cari: saringan dan urutan dikerjakan di database. */
+    public function catalogProducts(Request $request)
+    {
+        $filters = StorefrontCatalog::filters($request->query());
+        $catalog = $this->catalog();
+        $page = $catalog->page($filters, (int) $request->query('page', 1), (int) $request->query('per_page', 12));
+        $cards = $request->query('view') === 'search' ? [] : $this->productCards($page['data'], ($page['page'] - 1) * $page['per_page']);
+        $view = in_array($request->query('view'), ['home', 'search'], true) ? $request->query('view') : 'category';
+        $result = ['data' => $view === 'search' ? $this->searchCards($page['data']) : $cards[$view], 'total' => $page['total'], 'page' => $page['page'], 'per_page' => $page['per_page'], 'last_page' => $page['last_page']];
+        if ($request->boolean('facets')) {
+            $result['facets'] = ['items' => $catalog->itemFacets($filters), 'parents' => $catalog->parentFacets($filters), 'variants' => $catalog->variantFacets([...$filters, 'variants' => []])];
+        }
+
+        return response()->json($result);
     }
 
     private function buildRedeemProducts(): array

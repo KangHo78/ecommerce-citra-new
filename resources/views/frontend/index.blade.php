@@ -720,10 +720,7 @@
 
         <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4" id="rekomendasiGrid">
             @php
-                $rekProducts = collect($productsJson ?? [])
-                    ->sortByDesc('rating')
-                    ->take(10)
-                    ->values();
+                $rekProducts = collect($recommendedJson ?? [])->values();
             @endphp
             @forelse ($rekProducts as $rp)
                 @php $rpVariant = collect($rp['variants'] ?? [])->pluck('value')->filter()->take(2)->implode(' · '); @endphp
@@ -871,7 +868,14 @@
 @section('script')
     <script>
         // PRODUCT DATA
-        const products = @json(collect($productsJson ?? [])->sortByDesc('sold')->values());
+        // Katalog per halaman dari server (FrontendController::catalogProducts); products = produk yang sudah dimuat.
+        let products = @json(collect($productsJson ?? [])->values());
+        let productsTotal = @json($productsTotal ?? 0);
+        const homeVariantFacets = @json((object) ($homeVariantFacets ?? []));
+        const catalogUrl = @json($catalogUrl ?? '');
+        let catalogPage = 1;
+        let catalogRequest = 0;
+        let catalogSort = 'sold';
         const flashSaleEndAt = @json($flashSale['end_at'] ?? null);
         const isAuthenticated = @json(auth()->check());
         const loginUrl = @json(route('login'));
@@ -903,13 +907,36 @@
         const wishedProductIds = new Set();
         const carouselTotal = document.querySelectorAll('#carouselTrack > div').length || 1;
 
-        let filteredProducts = [...products];
         let selectedVariantFilters = {};
         let currentView = 'grid';
         const productPageSize = 12;
         const filterOptionPreviewLimit = 4;
-        let visibleProductCount = productPageSize;
         let currentRenderedProducts = [...products];
+
+        async function fetchCatalog({ append = false } = {}) {
+            const ticket = ++catalogRequest;
+            const page = append ? catalogPage + 1 : 1;
+            const params = new URLSearchParams({ view: 'home', page: String(page), per_page: String(productPageSize), sort: catalogSort });
+            Array.from(document.querySelectorAll('.filter-cat:checked')).forEach((input) => params.append('parents[]', input.value));
+            Object.entries(selectedVariantFilters).forEach(([name, values]) => values.forEach((value) => params.append(`variants[${name}][]`, value)));
+            const loadMoreBtn = document.getElementById('homeLoadMoreBtn');
+            if (loadMoreBtn) loadMoreBtn.disabled = true;
+            try {
+                const res = await fetch(`${catalogUrl}?${params}`, { headers: { Accept: 'application/json' } });
+                if (!res.ok) throw new Error(String(res.status));
+                const json = await res.json();
+                if (ticket !== catalogRequest) return;
+                products = append ? [...products, ...json.data] : json.data;
+                productsTotal = Number(json.total || 0);
+                catalogPage = Number(json.page || page);
+                renderProducts(products, false);
+                initWishlistStatus();
+            } catch (_) {
+                if (ticket === catalogRequest) showToast('Gagal memuat produk. Coba lagi.');
+            } finally {
+                if (ticket === catalogRequest && loadMoreBtn) loadMoreBtn.disabled = false;
+            }
+        }
 
         function formatStorefrontText(template, replacements) {
             return Object.entries(replacements).reduce(
@@ -930,20 +957,19 @@
             const loadMoreInfo = document.getElementById('homeLoadMoreInfo');
 
             currentRenderedProducts = [...prods];
-            if (resetVisible) visibleProductCount = productPageSize;
-            const visibleProducts = currentRenderedProducts.slice(0, visibleProductCount);
+            const visibleProducts = currentRenderedProducts;
 
             document.getElementById('productCount').textContent = formatStorefrontText(storefrontText.showingProductRange, {
                 visible: visibleProducts.length,
-                total: currentRenderedProducts.length,
+                total: productsTotal,
             });
             emptyState?.classList.toggle('hidden', currentRenderedProducts.length > 0);
             grid.classList.toggle('hidden', currentRenderedProducts.length === 0);
-            loadMoreWrapper.classList.toggle('hidden', currentRenderedProducts.length <= productPageSize);
-            loadMoreBtn.classList.toggle('hidden', visibleProducts.length >= currentRenderedProducts.length);
+            loadMoreWrapper.classList.toggle('hidden', productsTotal <= productPageSize);
+            loadMoreBtn.classList.toggle('hidden', visibleProducts.length >= productsTotal);
             loadMoreInfo.textContent = formatStorefrontText(storefrontText.displayedProductRange, {
                 visible: visibleProducts.length,
-                total: currentRenderedProducts.length,
+                total: productsTotal,
             });
 
             grid.innerHTML = visibleProducts.map(p => {
@@ -1129,19 +1155,13 @@
             const container = document.getElementById('homeFilterVariantList');
             if (!container) return;
 
-            const groups = new Map();
-            products.forEach((product) => {
-                (Array.isArray(product.variants) ? product.variants : []).forEach((variant) => {
-                    const name = String(variant.name || '').trim();
-                    const value = String(variant.value || '').trim();
-                    if (!name || !value) return;
-                    if (!groups.has(name)) groups.set(name, new Map());
-                    groups.get(name).set(normalizeFilterValue(value), value);
-                });
-            });
-
-            container.innerHTML = Array.from(groups.entries()).map(([name, values]) => {
-                const groupKey = normalizeFilterValue(name);
+            const groups = new Map(Object.entries(homeVariantFacets || {}).map(([key, group]) => [key, {
+                label: group.label,
+                values: new Map(Object.entries(group.values || {})),
+            }]));
+            container.innerHTML = Array.from(groups.entries()).map(([groupKey, group]) => {
+                const name = group.label;
+                const values = group.values;
                 const valueItems = Array.from(values.entries()).map(([key, label]) => `
                     <label class="filter-variant-option flex items-center gap-2 cursor-pointer group" data-search-value="${escapeHtml(normalizeFilterValue(label))}">
                         <input type="checkbox" class="filter-variant w-4 h-4 rounded accent-blue-500"
@@ -1256,18 +1276,7 @@
         }
 
         function applyFilter() {
-            const cats = Array.from(document.querySelectorAll('.filter-cat:checked')).map(c => c.value);
-            const activeVariantGroups = Object.entries(selectedVariantFilters).filter(([, values]) => values.size > 0);
-            filteredProducts = products.filter(p => {
-                const catMatch = cats.length === 0 || cats.includes(p.parentCategorySlug);
-                const variantMatch = activeVariantGroups.length === 0 || activeVariantGroups.every(([name, values]) =>
-                    Array.isArray(p.variants) && p.variants.some((variant) =>
-                        normalizeFilterValue(variant.name) === name && values.has(normalizeFilterValue(variant.value))
-                    )
-                );
-                return catMatch && variantMatch;
-            });
-            renderProducts(filteredProducts);
+            fetchCatalog();
         }
 
         function resetFilter() {
@@ -1294,17 +1303,12 @@
 
         function sortProducts() {
             const val = document.getElementById('sortSelect').value;
-            const sorted = [...filteredProducts];
-            if (val === 'price-low') sorted.sort((a, b) => a.price - b.price);
-            else if (val === 'price-high') sorted.sort((a, b) => b.price - a.price);
-            else if (val === 'popular') sorted.sort((a, b) => b.sold - a.sold);
-            else sorted.sort((a, b) => b.id - a.id);
-            renderProducts(sorted);
+            catalogSort = { 'price-low': 'cheap', 'price-high': 'expensive', popular: 'sold' }[val] || 'newest';
+            fetchCatalog();
         }
 
         function loadMoreProducts() {
-            visibleProductCount += productPageSize;
-            renderProducts(currentRenderedProducts, false);
+            fetchCatalog({ append: true });
         }
 
         function cycleSortMobile() {
