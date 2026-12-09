@@ -3,7 +3,10 @@
 namespace Tests\Feature;
 
 use App\Models\Company;
+use App\Models\Product;
+use App\Models\ProductVariant;
 use App\Models\Transaction;
+use App\Models\Variant;
 use App\Services\Erp\ErpConnection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
@@ -129,5 +132,25 @@ class ErpOrderSyncTest extends TestCase
 
         $this->assertNull($tx->erp_state);
         Http::assertNothingSent();
+    }
+
+    public function test_line_without_a_copied_sku_uses_the_variant_sku(): void
+    {
+        $this->fakeErp();
+        $product = Product::query()->create(['company_id' => $this->company->id, 'name' => 'Coupling', 'slug' => 'coupling-uji', 'status' => 'active']);
+        $variant = Variant::query()->firstOrCreate(['name' => 'Varian', 'value' => 'Standar']);
+        $line = ProductVariant::query()->create(['product_id' => $product->id, 'variant_id' => $variant->id, 'sku' => 'CPL-15', 'price' => 13000, 'stock' => 5]);
+        // Checkout menyimpan baris tanpa salinan SKU (sku null).
+        \DB::transaction(function () use ($product, $line) {
+            $tx = Transaction::create([
+                'company_id' => $this->company->id, 'source' => Transaction::SOURCE_CHECKOUT, 'invoice_no' => 'INV-ERP-2', 'order_id' => 'ORD-ERP-2',
+                'payment_type' => 'qris', 'payment_method' => 'Midtrans', 'status' => 'pending', 'payment_status' => 'unpaid', 'subtotal_amount' => 65000,
+                'shipping_cost' => 0, 'discount_amount' => 0, 'grand_total' => 65000, 'manual_customer_name' => 'Budi', 'manual_customer_email' => 'budi@example.test',
+            ]);
+            $tx->details()->create(['product_id' => $product->id, 'product_variant_id' => $line->id, 'product_name' => 'Coupling', 'sku' => null,
+                'price' => 13000, 'quantity' => 5, 'subtotal' => 65000, 'discount_amount' => 0]);
+        });
+
+        Http::assertSent(fn (Request $r) => str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/sales-orders') && $r['lines'][0]['sku'] === 'CPL-15');
     }
 }
