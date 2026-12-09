@@ -99,7 +99,7 @@ class StorefrontCatalog
             $q->whereHas('productVariants', fn ($vq) => $vq->where('stock', '>', 0));
         }
         if ($f['rating'] > 0) {
-            $q->whereRaw('('.$this->ratingSql().') >= ?', [$f['rating']]);
+            $q->whereIn('products.id', DB::query()->fromSub($this->ratingAgg(), 'ra')->where('ra.value', '>=', $f['rating'])->select('ra.product_id'));
         }
 
         return $q;
@@ -114,8 +114,9 @@ class StorefrontCatalog
         }
         if ($f['sort'] === 'relevance') {
             // Nama memuat kata cari didahulukan, lalu yang paling laku.
-            $q->select('products.*')->orderByRaw('case when LOWER(products.name) like ? then 0 else 1 end', ['%'.mb_strtolower($f['q']).'%'])
-                ->orderByRaw('('.$this->soldSql().') desc')->orderByDesc('products.id');
+            $q->select('products.*')->leftJoinSub($this->soldAgg(), 'sold_agg', 'sold_agg.product_id', '=', 'products.id')
+                ->orderByRaw('case when LOWER(products.name) like ? then 0 else 1 end', ['%'.mb_strtolower($f['q']).'%'])
+                ->orderByRaw('coalesce(sold_agg.value, 0) desc')->orderByDesc('products.id');
 
             return $q;
         }
@@ -139,14 +140,38 @@ class StorefrontCatalog
     public function sort(Builder $q, string $sort): Builder
     {
         $q->select('products.*');
+        // Agregat dihitung sekali per tabel (join), bukan subquery per baris produk.
+        $join = function (string $alias, $sub) use ($q) {
+            $q->leftJoinSub($sub, $alias, "{$alias}.product_id", '=', 'products.id');
+        };
 
         return match ($sort) {
-            'cheap' => $q->orderByRaw('('.$this->minPriceSql().') asc')->orderByDesc('products.id'),
-            'expensive' => $q->orderByRaw('('.$this->minPriceSql().') desc')->orderByDesc('products.id'),
-            'rating' => $q->orderByRaw('('.$this->ratingSql().') desc')->orderByDesc('products.id'),
-            'sold' => $q->orderByRaw('('.$this->soldSql().') desc')->orderByDesc('products.id'),
+            'cheap', 'expensive' => tap($q, fn () => $join('price_agg', $this->priceAgg()))
+                ->orderByRaw('price_agg.value is null')->orderBy('price_agg.value', $sort === 'cheap' ? 'asc' : 'desc')->orderByDesc('products.id'),
+            'rating' => tap($q, fn () => $join('rating_agg', $this->ratingAgg()))
+                ->orderByRaw('coalesce(rating_agg.value, 0) desc')->orderByDesc('products.id'),
+            'sold' => tap($q, fn () => $join('sold_agg', $this->soldAgg()))
+                ->orderByRaw('coalesce(sold_agg.value, 0) desc')->orderByDesc('products.id'),
             default => $q->orderByDesc('products.id'),
         };
+    }
+
+    private function priceAgg()
+    {
+        return DB::table('product_variants')->where('price', '>', 0)->groupBy('product_id')->select('product_id', DB::raw('min(price) as value'));
+    }
+
+    private function ratingAgg()
+    {
+        return DB::table('transaction_product_reviews as r')->join('transaction_details as d', 'd.id', '=', 'r.transaction_detail_id')
+            ->where('r.is_hidden', false)->groupBy('d.product_id')->select('d.product_id', DB::raw('avg(r.rating) as value'));
+    }
+
+    private function soldAgg()
+    {
+        return DB::table('transaction_details as d')->join('transactions as t', 't.id', '=', 'd.transaction_id')
+            ->whereIn(DB::raw('LOWER(t.status)'), self::DELIVERED)->whereNotNull('d.product_id')
+            ->groupBy('d.product_id')->select('d.product_id', DB::raw('sum(d.quantity) as value'));
     }
 
     /** Detail kategori (slug => nama, jumlah) untuk kategori utama terpilih. */
@@ -241,31 +266,17 @@ class StorefrontCatalog
     {
         return $this->base([...$f, 'variants' => []])
             ->whereHas('productVariants.attributeValues')
-            ->with(self::CARD_RELATIONS)
+            ->with([
+                'mainCategory.defaultSpecificationTemplate.fields.definition',
+                'categoryDetail.specificationTemplate.fields.definition',
+                'productVariants' => fn ($q) => $q->whereHas('attributeValues'),
+                'productVariants.attributeValues.definition',
+            ])
             ->get();
     }
 
     private function pairsOf(Product $product, $variant): array
     {
         return $this->pairs ? ($this->pairs)($product, $variant) : [];
-    }
-
-    public function minPriceSql(): string
-    {
-        return 'select min(pv.price) from product_variants pv where pv.product_id = products.id and pv.price > 0';
-    }
-
-    public function ratingSql(): string
-    {
-        return 'select coalesce(avg(r.rating), 0) from transaction_product_reviews r join transaction_details d on d.id = r.transaction_detail_id'
-            .' where d.product_id = products.id and r.is_hidden = 0';
-    }
-
-    public function soldSql(): string
-    {
-        $statuses = implode(',', array_map(fn ($s) => DB::getPdo()->quote($s), self::DELIVERED));
-
-        return 'select coalesce(sum(d.quantity), 0) from transaction_details d join transactions t on t.id = d.transaction_id'
-            .' where d.product_id = products.id and LOWER(t.status) in ('.$statuses.')';
     }
 }
