@@ -4,6 +4,7 @@ namespace App\Services\Erp;
 
 use App\Models\CompanySetting;
 use App\Models\Transaction;
+use Illuminate\Support\Str;
 
 /**
  * Pesanan toko → ERP DK (company tersambung): transaksi = pelanggan + SO dikonfirmasi (stok dipesan di ERP; stok ERP
@@ -54,12 +55,13 @@ class ErpOrderSync
         $settings = CompanySetting::values((int) $tx->company_id);
         $customerRef = $this->customer($erp, $tx);
         $services = [];
+        [$courier, $courierService] = self::courier($tx);
         if ((float) $tx->shipping_cost > 0) {
             $account = trim((string) ($settings['erp_shipping_account_code'] ?? ''));
             if ($account === '') {
                 throw new ErpException('Isi kode akun pendapatan ongkir di Setting › Koneksi ERP supaya ongkir ikut ke SO.');
             }
-            $services[] = ['account_code' => $account, 'description' => trim('Ongkos kirim '.($tx->shipping_courier_name ?? '').' '.($tx->shipping_service ?? '')),
+            $services[] = ['account_code' => $account, 'description' => trim('Ongkos kirim '.($courier ?? '').' '.($courierService ?? '')),
                 'qty' => 1, 'price' => self::money($tx->shipping_cost), 'vat_exempt' => true];
         }
         $body = [
@@ -71,6 +73,8 @@ class ErpOrderSync
             'recipient_name' => $tx->shipping_recipient_name ?: $tx->customerDisplayName(),
             'recipient_phone' => $tx->shipping_phone ?: $tx->manual_customer_phone,
             'ship_address' => trim(implode(', ', array_filter([$tx->shipping_address_line, $tx->shipping_district, $tx->shipping_city, $tx->shipping_province, $tx->shipping_postal_code]))) ?: null,
+            // Ekspedisi pilihan pembeli: ERP memakainya untuk surat jalan (ekspedisi baru dibuat otomatis di ERP).
+            'courier' => $courier, 'courier_service' => $courierService,
             'discount_amount' => self::money($tx->discount_amount),
             'lines' => $tx->details->map(fn ($d) => [
                 // Checkout tidak selalu menyalin SKU ke baris transaksi: pakai SKU varian saat ini.
@@ -128,6 +132,38 @@ class ErpOrderSync
     }
 
     /** Angka uang untuk API ERP: dua desimal bertitik, sama di MySQL dan SQLite. */
+    /** Nama ekspedisi rapi per kode/nama RajaOngkir (label toko = NAMA KAPITAL + layanan, mis. "J&T EXPRESS EZ"). */
+    private const COURIERS = ['JNE' => 'JNE', 'J&T' => 'J&T Express', 'J&T EXPRESS' => 'J&T Express', 'JNT' => 'J&T Express', 'SICEPAT' => 'SiCepat',
+        'POS' => 'POS Indonesia', 'POS INDONESIA' => 'POS Indonesia', 'ANTERAJA' => 'AnterAja', 'TIKI' => 'TIKI', 'NINJA' => 'Ninja Xpress', 'NINJA XPRESS' => 'Ninja Xpress',
+        'LION' => 'Lion Parcel', 'LION PARCEL' => 'Lion Parcel', 'IDE' => 'ID Express', 'ID EXPRESS' => 'ID Express', 'SAP' => 'SAP Express', 'SAP EXPRESS' => 'SAP Express',
+        'WAHANA' => 'Wahana', 'SENTRAL CARGO' => 'Sentral Cargo', 'JTL' => 'JTL Express', 'JTL EXPRESS' => 'JTL Express', 'REX' => 'REX Express'];
+
+    /**
+     * Ekspedisi + layanan pesanan: isian kurir transaksi (admin manual), selain itu dipecah dari label ongkir: kata terakhir =
+     * layanan. "J&T EXPRESS EZ" → ["J&T Express", "EZ"]. Tanpa label/dikirim sendiri = [null, null].
+     *
+     * @return array{0: ?string, 1: ?string}
+     */
+    public static function courier(Transaction $tx): array
+    {
+        $name = trim((string) $tx->shipping_courier_name);
+        $service = trim((string) $tx->shipping_service);
+        if ($name === '') {
+            $words = preg_split('/\s+/', trim((string) $tx->shipping_label)) ?: [];
+            $words = array_values(array_filter($words, fn ($w) => $w !== ''));
+            if ($words === []) {
+                return [null, null];
+            }
+            if (count($words) > 1 && $service === '') {
+                $service = (string) array_pop($words);
+            }
+            $name = implode(' ', $words);
+        }
+        $upper = mb_strtoupper($name);
+
+        return [self::COURIERS[$upper] ?? (mb_strlen($name) > 3 && $name === $upper ? Str::title(mb_strtolower($name)) : $name), $service !== '' ? $service : null];
+    }
+
     private static function money(mixed $value): string
     {
         return number_format((float) $value, 2, '.', '');

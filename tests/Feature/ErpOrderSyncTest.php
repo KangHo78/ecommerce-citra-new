@@ -8,6 +8,7 @@ use App\Models\ProductVariant;
 use App\Models\Transaction;
 use App\Models\Variant;
 use App\Services\Erp\ErpConnection;
+use App\Services\Erp\ErpOrderSync;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -58,7 +59,7 @@ class ErpOrderSyncTest extends TestCase
             $tx = Transaction::create(array_merge([
                 'company_id' => $this->company->id, 'source' => Transaction::SOURCE_CHECKOUT,
                 'invoice_no' => 'INV-ERP-1', 'order_id' => 'ORD-ERP-1', 'payment_type' => 'bank_transfer', 'payment_method' => 'Midtrans',
-                'status' => 'pending', 'payment_status' => 'unpaid', 'subtotal_amount' => 30000, 'shipping_cost' => 10000, 'discount_amount' => 0, 'grand_total' => 40000,
+                'status' => 'pending', 'payment_status' => 'unpaid', 'subtotal_amount' => 30000, 'shipping_cost' => 10000, 'discount_amount' => 0, 'grand_total' => 40000, 'shipping_label' => 'J&T EXPRESS EZ',
                 'shipping_recipient_name' => 'Budi', 'shipping_phone' => '0812', 'shipping_address_line' => 'Jl. Mawar 1', 'shipping_city' => 'Surabaya',
                 'manual_customer_name' => 'Budi', 'manual_customer_email' => 'budi@example.test', 'midtrans_transaction_id' => 'MID-1',
             ], $overrides));
@@ -79,7 +80,8 @@ class ErpOrderSyncTest extends TestCase
         Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/sales-orders')
             && $r['external_ref'] === 'ORD-ERP-1' && $r['confirm'] === true && $r['warehouse_code'] === 'GD-01'
             && $r['lines'][0]['sku'] === 'BT-M10' && $r['lines'][0]['qty'] === 20 && $r['lines'][0]['price'] === '1500.00'
-            && $r['services'][0]['account_code'] === '4105' && $r->header('Idempotency-Key')[0] === 'toko-so-ORD-ERP-1');
+            && $r['services'][0]['account_code'] === '4105' && $r->header('Idempotency-Key')[0] === 'toko-so-ORD-ERP-1'
+            && $r['courier'] === 'J&T Express' && $r['courier_service'] === 'EZ' && $r['services'][0]['description'] === 'Ongkos kirim J&T Express EZ');
 
         $tx->update(['payment_status' => 'paid', 'status' => 'process', 'payment_paid_at' => now()]);
         $this->assertSame('paid', $tx->fresh()->erp_state);
@@ -152,5 +154,14 @@ class ErpOrderSyncTest extends TestCase
         });
 
         Http::assertSent(fn (Request $r) => str_ends_with(parse_url($r->url(), PHP_URL_PATH), '/sales-orders') && $r['lines'][0]['sku'] === 'CPL-15');
+    }
+
+    public function test_courier_is_split_from_the_shipping_label(): void
+    {
+        $tx = fn (array $a) => new Transaction($a);
+        $this->assertSame(['J&T Express', 'EZ'], ErpOrderSync::courier($tx(['shipping_label' => 'J&T EXPRESS EZ'])));
+        $this->assertSame(['JNE', 'REG'], ErpOrderSync::courier($tx(['shipping_label' => 'JNE REG'])));
+        $this->assertSame(['Kurir Toko', null], ErpOrderSync::courier($tx(['shipping_courier_name' => 'Kurir Toko'])));
+        $this->assertSame([null, null], ErpOrderSync::courier($tx([])));
     }
 }
