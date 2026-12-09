@@ -73,7 +73,8 @@ class ErpOrderSync
             'ship_address' => trim(implode(', ', array_filter([$tx->shipping_address_line, $tx->shipping_district, $tx->shipping_city, $tx->shipping_province, $tx->shipping_postal_code]))) ?: null,
             'discount_amount' => self::money($tx->discount_amount),
             'lines' => $tx->details->map(fn ($d) => [
-                'sku' => (string) $d->sku,
+                // Checkout tidak selalu menyalin SKU ke baris transaksi: pakai SKU varian saat ini.
+                'sku' => (string) ($d->sku ?: $d->productVariant?->sku),
                 'qty' => (int) $d->quantity,
                 // Harga bersih per satuan setelah diskon baris toko (flash sale, dsb.).
                 'price' => self::money(((float) $d->subtotal) / max(1, (int) $d->quantity)),
