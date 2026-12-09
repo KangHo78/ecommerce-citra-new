@@ -2,11 +2,13 @@
 
 namespace App\Services\Erp;
 
+use App\Models\AttributeDefinition;
 use App\Models\CategoryDetail;
 use App\Models\CompanySetting;
 use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVariantAttribute;
 use App\Models\TransactionDetail;
 use App\Models\Variant;
 use App\Services\StorefrontCatalog;
@@ -17,7 +19,8 @@ use Illuminate\Support\Str;
 
 /**
  * Katalog toko dari ERP DK (ERP = sumber data): kategori (jalur "Induk > Anak" → kategori utama › detail), barang,
- * varian (SKU, harga dasar atau level harga pilihan, berat), foto, dan stok tersedia (dijumlah dari gudang sumber).
+ * varian (SKU, harga dasar atau level harga pilihan, berat), foto, atribut (spesifikasi), dan stok tersedia (dijumlah dari
+ * gudang sumber).
  * Sinkron bertahap memakai `updated_since`; sinkron penuh juga menonaktifkan barang yang sudah tidak ada di ERP.
  */
 final class ErpCatalogSync
@@ -152,6 +155,7 @@ final class ErpCatalogSync
                     $line->image = $this->image($erp, $image) ?? $line->image;
                 }
                 $line->save();
+                $this->attributes($line, $row, $v);
                 $keep[] = $line->id;
             }
             // Varian yang dihapus/dinonaktifkan di ERP: stok 0 supaya tidak bisa dibeli (riwayat transaksi tetap).
@@ -163,6 +167,49 @@ final class ErpCatalogSync
 
             return count($keep);
         });
+    }
+
+    /**
+     * Atribut varian toko = atribut barang ERP + atribut per varian ERP (per varian menang bila namanya sama). Definisi
+     * dicocokkan per nama (dibuat bila belum ada); atribut yang tidak dikirim ERP lagi dihapus. ERP lama tanpa
+     * `variants[].attributes` = atribut toko tidak disentuh.
+     */
+    private function attributes(ProductVariant $line, array $row, array $v): void
+    {
+        if (! array_key_exists('attributes', $v)) {
+            return;
+        }
+        $items = collect([...($row['attributes'] ?? []), ...($v['attributes'] ?? [])])
+            ->filter(fn ($a) => trim((string) ($a['name'] ?? '')) !== '' && trim((string) ($a['value'] ?? '')) !== '')
+            ->keyBy(fn ($a) => mb_strtolower(trim((string) $a['name'])));
+        $keep = [];
+        foreach ($items as $a) {
+            $value = trim((string) $a['value']);
+            $definition = AttributeDefinition::query()->whereRaw('lower(name) = ?', [mb_strtolower(trim((string) $a['name']))])->first()
+                ?? AttributeDefinition::query()->create([
+                    'code' => $this->attributeCode((string) $a['name']), 'name' => trim((string) $a['name']), 'unit' => $a['unit'] ?? null,
+                    'data_type' => is_numeric($value) && ! empty($a['unit']) ? 'number' : 'text', 'is_filterable' => true,
+                    'sort_order' => (int) AttributeDefinition::query()->max('sort_order') + 10,
+                ]);
+            $number = $definition->data_type === 'number' && is_numeric($value);
+            ProductVariantAttribute::query()->updateOrCreate(
+                ['product_variant_id' => $line->id, 'attribute_definition_id' => $definition->id],
+                ['value_text' => $number ? null : $value, 'value_number' => $number ? $value : null],
+            );
+            $keep[] = $definition->id;
+        }
+        ProductVariantAttribute::query()->where('product_variant_id', $line->id)->whereNotIn('attribute_definition_id', $keep ?: [0])->delete();
+    }
+
+    private function attributeCode(string $name): string
+    {
+        $base = Str::limit(Str::slug($name, '_') ?: 'atribut', 60, '');
+        $code = $base;
+        for ($i = 2; AttributeDefinition::query()->where('code', $code)->exists(); $i++) {
+            $code = "{$base}_{$i}";
+        }
+
+        return $code;
     }
 
     /** Harga jual toko: level harga pilihan untuk satuan dasar, selain itu harga dasar varian; belum diisi di ERP = 0. */
