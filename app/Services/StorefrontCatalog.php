@@ -137,6 +137,40 @@ class StorefrontCatalog
         return ['data' => $products, 'total' => $total, 'page' => $page, 'per_page' => $perPage, 'last_page' => $lastPage];
     }
 
+    /**
+     * Halaman pertama tanpa saringan (beranda): id produk + total di-cache sebentar, lalu model dimuat ulang (kartu
+     * tetap memakai data terbaru dan status wishlist per pengunjung).
+     *
+     * @return array{data: Collection<int, Product>, total: int, page: int, per_page: int, last_page: int}
+     */
+    public function cachedFirstPage(string $sort, int $perPage): array
+    {
+        $f = self::filters(['sort' => $sort]);
+        [$ids, $total] = Cache::remember("storefront:first:{$sort}:{$perPage}", 300, function () use ($f, $perPage) {
+            $query = $this->query($f);
+
+            return [(clone $query)->limit($perPage)->pluck('products.id')->all(), (clone $query)->reorder()->count()];
+        });
+        $products = Product::query()->with(self::CARD_RELATIONS)->whereIn('id', $ids)->get()
+            ->sortBy(fn (Product $p) => array_search($p->id, $ids, true))->values();
+
+        return ['data' => $products, 'total' => $total, 'page' => 1, 'per_page' => $perPage, 'last_page' => max(1, (int) ceil($total / $perPage))];
+    }
+
+    /** Kosongkan cache katalog (dipanggil sesudah sinkron ERP supaya beranda langsung ikut berubah). */
+    public static function flush(): void
+    {
+        foreach (['storefront:parent-counts', 'storefront:variant-facets', 'storefront:first:sold:12', 'storefront:first:rating:10'] as $key) {
+            Cache::forget($key);
+        }
+    }
+
+    /** Pilihan filter atribut tanpa saringan (beranda), di-cache sebentar. */
+    public function cachedVariantFacets(): array
+    {
+        return Cache::remember('storefront:variant-facets', 300, fn () => $this->variantFacets(self::filters([])));
+    }
+
     public function sort(Builder $q, string $sort): Builder
     {
         $q->select('products.*');

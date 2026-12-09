@@ -27,9 +27,8 @@ class FrontendController extends Controller
     public function index()
     {
         $catalog = $this->catalog();
-        $filters = StorefrontCatalog::filters(['sort' => 'sold']);
-        $firstPage = $catalog->page($filters, 1, 12);
-        $recommended = $catalog->page(StorefrontCatalog::filters(['sort' => 'rating']), 1, 10);
+        $firstPage = $catalog->cachedFirstPage('sold', 12);
+        $recommended = $catalog->cachedFirstPage('rating', 10);
         $parentCounts = $catalog->parentCounts();
         $flashSaleData = $this->buildActiveFlashSaleData();
         $mainCategories = MainCategory::query()
@@ -90,7 +89,7 @@ class FrontendController extends Controller
             'productsJson' => $this->productCards($firstPage['data'])['home'],
             'productsTotal' => $firstPage['total'],
             'recommendedJson' => $this->productCards($recommended['data'])['home'],
-            'homeVariantFacets' => $catalog->variantFacets($filters),
+            'homeVariantFacets' => $catalog->cachedVariantFacets(),
             'catalogUrl' => route('frontend.catalog.products'),
             'flashSale' => $flashSaleData['featured'],
             'homeFilterCategories' => $homeCategories,

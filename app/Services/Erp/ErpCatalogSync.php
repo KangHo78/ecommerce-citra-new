@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\TransactionDetail;
 use App\Models\Variant;
+use App\Services\StorefrontCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -41,6 +42,7 @@ final class ErpCatalogSync
         }
         $stats['stock'] = $this->stock($erp);
 
+        StorefrontCatalog::flush();
         CompanySetting::setMany($erp->companyId, [
             'erp_catalog_synced_at' => $started->toIso8601String(), 'erp_last_error' => null,
             'erp_last_result' => $stats + ['at' => now()->toIso8601String()],
