@@ -71,6 +71,8 @@ return [
         'timeout' => (int) env('RAJAONGKIR_TIMEOUT', 20),
         'retry_times' => (int) env('RAJAONGKIR_SAFE_RETRY_TIMES', 2),
         'retry_sleep' => (int) env('RAJAONGKIR_SAFE_RETRY_SLEEP', 250),
+        // Berat per barang (gram) bila varian belum punya berat. Lewat config supaya ikut `config:cache`.
+        'default_item_weight' => (int) env('CHECKOUT_DEFAULT_ITEM_WEIGHT', 1000),
     ],
 
     'koboi_llm' => [

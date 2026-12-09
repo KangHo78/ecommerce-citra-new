@@ -902,7 +902,7 @@
 
         function normalizeItem(item, index = 0) {
             const price = Number(item?.price || 0);
-            const defaultWeightPerItem = Number(@json((int) env('CHECKOUT_DEFAULT_ITEM_WEIGHT', 1000)));
+            const defaultWeightPerItem = Number(@json((int) config('services.rajaongkir.default_item_weight', 1000)));
             return {
                 key: item?.key || `${item?.product_id || item?.id || 'item'}::${item?.variant || '-'}`,
                 cartId: item?.cartId || item?.cart_id || null,
