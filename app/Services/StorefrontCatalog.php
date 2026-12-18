@@ -145,7 +145,8 @@ class StorefrontCatalog
      */
     public function cachedFirstPage(string $sort, int $perPage): array
     {
-        $f = self::filters(['sort' => $sort]);
+        // Beranda hanya menampilkan produk yang punya minimal satu varian berstok (stok 0 disembunyikan).
+        $f = self::filters(['sort' => $sort, 'stock' => true]);
         [$ids, $total] = Cache::remember("storefront:first:{$sort}:{$perPage}", 300, function () use ($f, $perPage) {
             $query = $this->query($f);
 

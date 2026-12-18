@@ -908,7 +908,7 @@
         async function fetchCatalog({ append = false } = {}) {
             const ticket = ++catalogRequest;
             const page = append ? catalogPage + 1 : 1;
-            const params = new URLSearchParams({ view: 'home', page: String(page), per_page: String(productPageSize), sort: catalogSort });
+            const params = new URLSearchParams({ view: 'home', page: String(page), per_page: String(productPageSize), sort: catalogSort, stock: '1' });
             Array.from(document.querySelectorAll('.filter-cat:checked')).forEach((input) => params.append('parents[]', input.value));
             Object.entries(selectedVariantFilters).forEach(([name, values]) => values.forEach((value) => params.append(`variants[${name}][]`, value)));
             const loadMoreBtn = document.getElementById('homeLoadMoreBtn');
