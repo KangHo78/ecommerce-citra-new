@@ -66,7 +66,7 @@ class StorefrontCatalogExperienceTest extends TestCase
 
         $this->get(route('frontend.flash-sale'))
             ->assertOk()
-            ->assertSee('Belum ada flash sale aktif saat ini.');
+            ->assertSee('Belum ada flash sale yang berjalan');
 
         $promo = PromoPage::query()->create([
             'title' => 'Promo Pengujian Sprint 3',

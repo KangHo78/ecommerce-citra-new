@@ -152,6 +152,7 @@ class MobileCatalogApiTest extends TestCase
 
     public function test_home_hides_products_without_stock(): void
     {
+        config(['storefront.stock_tracking' => true]);
         $outOfStock = Product::query()->storefrontVisible()->whereHas('productVariants')->latest('id')->firstOrFail();
         $outOfStock->productVariants()->update(['stock' => 0]);
 
