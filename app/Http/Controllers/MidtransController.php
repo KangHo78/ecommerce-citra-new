@@ -6,6 +6,7 @@ use App\Http\Controllers\Concerns\HandlesGuestCheckout;
 use App\Mail\InvoiceOrder;
 use App\Models\CompanySetting;
 use App\Models\Coupon;
+use App\Models\ProductVariant;
 use App\Models\StoreSetting;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
@@ -1014,7 +1015,9 @@ class MidtransController extends Controller
             ]);
             $transaction->save();
 
-            $detailRows = $items->map(function ($item) use ($transaction) {
+            // Salinan SKU varian di baris pesanan (dipakai integrasi ERP dan dokumen).
+            $skus = ProductVariant::query()->whereIn('id', $items->pluck('productVariantId')->filter()->all())->pluck('sku', 'id');
+            $detailRows = $items->map(function ($item) use ($transaction, $skus) {
                 $qty = max(1, (int) ($item['qty'] ?? 1));
                 $price = (int) ($item['price'] ?? 0);
 
@@ -1022,6 +1025,7 @@ class MidtransController extends Controller
                     'transaction_id' => $transaction->id,
                     'product_id' => isset($item['id']) ? (int) $item['id'] : null,
                     'product_variant_id' => isset($item['productVariantId']) ? (int) $item['productVariantId'] : null,
+                    'sku' => $skus[(int) ($item['productVariantId'] ?? 0)] ?? null,
                     'product_name' => (string) ($item['name'] ?? '-'),
                     'variant_name' => (string) ($item['variant'] ?? ''),
                     'image' => (string) ($item['image'] ?? ''),
@@ -1057,16 +1061,23 @@ class MidtransController extends Controller
                 $userId = $request->user()?->id;
                 $userEmail = $request->user()?->email ?: ($guest['email'] ?? null);
                 if ($userEmail) {
-                    $transaction->load('details', 'user');
-                    try {
-                        Mail::to($userEmail)->send(new InvoiceOrder($transaction));
-                    } catch (Throwable $e) {
-                        Log::warning('Invoice email failed after Midtrans checkout.', [
-                            'transaction_id' => $transaction->id,
-                            'order_id' => $transaction->order_id,
-                            'message' => $e->getMessage(),
-                        ]);
-                    }
+                    // Dikirim sesudah halaman tampil: server SMTP yang lambat tidak boleh menahan checkout (pernah 60 detik).
+                    $transactionId = $transaction->id;
+                    dispatch(function () use ($transactionId, $userEmail) {
+                        $transaction = Transaction::query()->with('details', 'user')->find($transactionId);
+                        if (! $transaction) {
+                            return;
+                        }
+                        try {
+                            Mail::to($userEmail)->send(new InvoiceOrder($transaction));
+                        } catch (Throwable $e) {
+                            Log::warning('Invoice email failed after Midtrans checkout.', [
+                                'transaction_id' => $transaction->id,
+                                'order_id' => $transaction->order_id,
+                                'message' => $e->getMessage(),
+                            ]);
+                        }
+                    })->afterResponse();
                 }
                 if ($userId) {
                     UserNotification::create([

@@ -88,7 +88,9 @@ class ErpOrderEvents
 
         if (in_array($status, self::SHIPPABLE, true) || (in_array($status, self::SHIPPED, true) && $tx->tracking_number !== $tracking)) {
             $first = ! in_array($status, self::SHIPPED, true);
-            $tx->forceFill(['status' => 'kirim', 'tracking_number' => $tracking, 'shipping_label' => $courier ?: $tx->shipping_label,
+            // Label ongkir pilihan pembeli tetap (mis. "J&T EXPRESS EZ"); ekspedisi surat jalan ERP di kolom kurir.
+            $tx->forceFill(['status' => 'kirim', 'tracking_number' => $tracking, 'shipping_label' => $tx->shipping_label ?: $courier,
+                'shipping_courier_name' => $courier ?: $tx->shipping_courier_name,
                 'shipped_at' => $tx->shipped_at ?: now()])->save();
             $this->history($tx, $status, 'kirim', 'order_shipped', 'Dikirim dari ERP ('.$last['code'].'). Resi: '.$tracking);
             $status = 'kirim';

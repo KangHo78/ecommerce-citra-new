@@ -69,7 +69,7 @@ class ErpOrderEventsTest extends TestCase
         $tx->refresh();
         $this->assertSame('kirim', $tx->status);
         $this->assertSame('JNE0012345', $tx->tracking_number);
-        $this->assertSame('JNE', $tx->shipping_label);
+        $this->assertSame('JNE', $tx->shipping_courier_name);
         $this->assertTrue(UserNotification::query()->where('user_id', $tx->user_id)->where('type', 'order_shipped')->exists());
 
         $this->so['deliveries'][0]['received_at'] = '2026-11-19T14:02:00+07:00';

@@ -2,10 +2,12 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttributeDefinition;
 use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProductVariantAttribute;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Erp\ErpCatalogSync;
@@ -87,11 +89,37 @@ class ErpCatalogSyncTest extends TestCase
     {
         $this->actingAs(User::factory()->create(['role' => 'admin']));
         $this->get(route('products.create'))->assertRedirect(route('products.index'));
+        $this->get(route('products.index'))->assertOk()->assertSee('Barang dikelola di ERP')->assertDontSee('Add New Product')->assertDontSee('Import Excel');
         $this->get(route('pages.settings', ['tab' => 'erp']))->assertOk()->assertSee('Koneksi ERP')->assertDontSee('erpdk_kunci');
         $this->assertNotSame('erpdk_kunci', CompanySetting::values($this->company->id)['erp_api_key']);
 
         CompanySetting::setMany($this->company->id, ['erp_enabled' => '0']);
         $this->get(route('products.create'))->assertOk();
+        $this->get(route('products.index'))->assertOk()->assertSee('Add New Product');
+    }
+
+    public function test_catalog_sync_writes_erp_product_and_variant_attributes(): void
+    {
+        Http::swap(new Factory);
+        Http::fake(['erp.test/api/v1/products*' => Http::response(['data' => [[
+            'id' => 40, 'code' => 'BRG-40', 'name' => 'Half coupling SS304', 'category' => 'Fitting', 'base_unit' => 'PCS', 'active' => true, 'weight' => null,
+            'attributes' => [['id' => 1, 'name' => 'Material', 'unit' => null, 'value' => 'SS304']],
+            'variants' => [
+                ['id' => 41, 'sku' => 'HC-12', 'options' => ['Ukuran' => '1/2'], 'base_price' => '13000', 'active' => true, 'prices' => [], 'attributes' => [['id' => 2, 'name' => 'Panjang', 'unit' => 'mm', 'value' => '25']]],
+                ['id' => 42, 'sku' => 'HC-34', 'options' => ['Ukuran' => '3/4'], 'base_price' => '15000', 'active' => true, 'prices' => [], 'attributes' => [['id' => 2, 'name' => 'Panjang', 'unit' => 'mm', 'value' => '30']]],
+            ],
+        ]], 'meta' => ['page' => 1, 'per_page' => 100, 'total' => 1, 'last_page' => 1]]), 'erp.test/api/v1/stock*' => Http::response(['data' => [], 'meta' => ['page' => 1, 'last_page' => 1]])]);
+        $old = AttributeDefinition::query()->create(['code' => 'lama_uji', 'name' => 'Lama uji', 'data_type' => 'text']);
+
+        app(ErpCatalogSync::class)->run(ErpConnection::for($this->company->id), true);
+
+        $variant = ProductVariant::query()->where('erp_variant_id', 42)->firstOrFail();
+        ProductVariantAttribute::query()->create(['product_variant_id' => $variant->id, 'attribute_definition_id' => $old->id, 'value_text' => 'x']);
+        app(ErpCatalogSync::class)->run(ErpConnection::for($this->company->id), true);
+
+        $values = $variant->fresh()->attributeValues()->with('definition')->get()->mapWithKeys(fn ($a) => [$a->definition->name => $a->value_text ?? (string) (float) $a->value_number]);
+        $this->assertEquals(['Material' => 'SS304', 'Panjang' => '30'], $values->sortKeys()->all());
+        $this->assertSame('number', AttributeDefinition::query()->where('name', 'Panjang')->value('data_type'));
     }
 
     public function test_products_without_erp_price_sync_as_inactive_instead_of_failing(): void

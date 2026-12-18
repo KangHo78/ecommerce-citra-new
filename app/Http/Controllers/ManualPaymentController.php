@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Concerns\HandlesGuestCheckout;
 use App\Mail\InvoiceOrder;
 use App\Models\Cart;
+use App\Models\ProductVariant;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Models\TransactionStatusHistory;
@@ -130,7 +131,9 @@ class ManualPaymentController extends Controller
                 'expires_at' => now()->addDay(),
             ]);
 
-            $detailRows = $items->map(function ($item) use ($transaction) {
+            // Salinan SKU varian di baris pesanan (dipakai integrasi ERP dan dokumen).
+            $skus = ProductVariant::query()->whereIn('id', collect($items)->pluck('productVariantId')->filter()->all())->pluck('sku', 'id');
+            $detailRows = $items->map(function ($item) use ($transaction, $skus) {
                 $qty = max(1, (int) ($item['qty'] ?? 1));
                 $price = (int) $item['price'];
 
@@ -138,6 +141,7 @@ class ManualPaymentController extends Controller
                     'transaction_id' => $transaction->id,
                     'product_id' => (int) $item['id'],
                     'product_variant_id' => (int) $item['productVariantId'],
+                    'sku' => $skus[(int) ($item['productVariantId'] ?? 0)] ?? null,
                     'product_name' => (string) $item['name'],
                     'variant_name' => (string) $item['variant'],
                     'image' => (string) $item['image'],
@@ -197,15 +201,23 @@ class ManualPaymentController extends Controller
 
         $recipientEmail = $request->user()?->email ?: ($guest['email'] ?? null);
         if ($recipientEmail) {
-            try {
-                Mail::to($recipientEmail)->send(new InvoiceOrder($transaction->load('details', 'user')));
-            } catch (\Throwable $e) {
-                Log::warning('Invoice email failed after manual checkout.', [
-                    'transaction_id' => $transaction->id,
-                    'order_id' => $transaction->order_id,
-                    'message' => $e->getMessage(),
-                ]);
-            }
+            // Dikirim sesudah halaman tampil: server SMTP yang lambat tidak boleh menahan checkout.
+            $transactionId = $transaction->id;
+            dispatch(function () use ($transactionId, $recipientEmail) {
+                $transaction = Transaction::query()->with('details', 'user')->find($transactionId);
+                if (! $transaction) {
+                    return;
+                }
+                try {
+                    Mail::to($recipientEmail)->send(new InvoiceOrder($transaction));
+                } catch (\Throwable $e) {
+                    Log::warning('Invoice email failed after manual checkout.', [
+                        'transaction_id' => $transaction->id,
+                        'order_id' => $transaction->order_id,
+                        'message' => $e->getMessage(),
+                    ]);
+                }
+            })->afterResponse();
         }
 
         if ($request->user()) {

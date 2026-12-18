@@ -9,6 +9,11 @@
                 <h1 class="text-2xl font-bold text-slate-800 dark:text-white">Product Management</h1>
                 <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola data produk dengan tampilan datatable.</p>
             </div>
+            @if ($erpManaged)
+                <p class="text-sm text-slate-500 dark:text-slate-400 sm:max-w-sm sm:text-right" data-testid="erp-managed-note">
+                    Barang dikelola di ERP. Tambah, ubah, atau hapus barang di ERP, lalu tunggu sinkron.
+                </p>
+            @else
             <div class="flex items-center gap-2">
                 <button type="button" onclick="openImportModal()"
                     class="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold px-4 py-2.5 rounded-xl transition-colors shadow-lg shadow-emerald-200 dark:shadow-emerald-900/40">
@@ -28,6 +33,7 @@
                     Add New Product
                 </a>
             </div>
+            @endif
         </div>
 
         <div class="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 overflow-hidden">
@@ -259,6 +265,7 @@
         const editUrlTemplate = @json(route('products.edit', ['product' => '__ID__']));
         const deleteUrlTemplate = @json(route('products.destroy', ['product' => '__ID__']));
         const csrfToken = @json(csrf_token());
+        const erpManaged = @json($erpManaged);
 
         let productTableApi = null;
         let deletingFormId = null;
@@ -286,13 +293,13 @@
                             <a href="${editUrl}" class="h-fit p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-900/20 transition-colors" title="Edit">
                                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
                             </a>
-                            <form id="${formId}" action="${deleteUrl}" method="POST">
+                            ${erpManaged ? '' : `<form id="${formId}" action="${deleteUrl}" method="POST">
                                 <input type="hidden" name="_token" value="${csrfToken}">
                                 <input type="hidden" name="_method" value="DELETE">
                                 <button type="button" onclick="openDeleteModal('${formId}')" class="p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors" title="Delete">
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
                                 </button>
-                            </form>
+                            </form>`}
                         </div>
                     </td>
                 </tr>`;

@@ -75,7 +75,10 @@ class ProductController extends Controller
             ->get();
         $specificationTemplates = SpecificationTemplate::query()->where('is_active', true)->orderBy('name')->get();
 
-        return view('backend.products.index', compact('products', 'specificationTemplates'));
+        // Tersambung ERP: tombol tambah/impor/hapus disembunyikan (barang dikelola di ERP).
+        $erpManaged = ErpConnection::enabled($this->activeCompanyId());
+
+        return view('backend.products.index', compact('products', 'specificationTemplates', 'erpManaged'));
     }
 
     public function create()
