@@ -447,17 +447,7 @@
         </div>
     </div>
     @php
-        $projectTypes = [
-            ['name' => __('storefront.project_types.oil_gas'), 'icon' => 'ri-oil-line'],
-            ['name' => __('storefront.project_types.mining'), 'icon' => 'ri-hammer-line'],
-            ['name' => __('storefront.project_types.power_plant'), 'icon' => 'ri-flashlight-line'],
-            ['name' => __('storefront.project_types.water_infrastructure'), 'icon' => 'ri-drop-line'],
-            ['name' => __('storefront.project_types.gas_network'), 'icon' => 'ri-gas-station-line'],
-            ['name' => __('storefront.project_types.chemical_petrochemical'), 'icon' => 'ri-flask-line'],
-            ['name' => __('storefront.project_types.food_beverage_pharmaceutical'), 'icon' => 'ri-capsule-line'],
-            ['name' => __('storefront.project_types.hvac_circulation'), 'icon' => 'ri-windy-line'],
-            ['name' => __('storefront.project_types.hydrant'), 'icon' => 'ri-fire-line'],
-        ];
+        $projectTypes = $projectSectors ?? [];
         $whatsappUrl = trim((string) ($appStoreSettings['social_whatsapp'] ?? ''));
         $hasWhatsApp = $whatsappUrl !== '';
         $whatsappSeparator = str_contains($whatsappUrl, '?') ? '&' : '?';
@@ -486,6 +476,7 @@
                         <p class="mt-2 text-sm leading-6 text-slate-600">{{ __('storefront.project_assist_copy') }}</p>
                     </div>
 
+                    @if (! empty($projectTypes))
                     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($projectTypes as $project)
                             <a href="{{ $consultationUrl($project['name']) }}"
@@ -500,6 +491,7 @@
                             </a>
                         @endforeach
                     </div>
+                    @endif
                 </div>
 
                 <aside class="flex flex-col justify-between overflow-hidden rounded-xl border border-slate-200 bg-white p-5 text-slate-950 shadow-[0_1px_2px_rgb(15_23_42/.04)] sm:p-6" aria-label="{{ __('storefront.project_consultation_panel') }}">

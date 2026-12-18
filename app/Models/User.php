@@ -261,6 +261,10 @@ class User extends Authenticatable
                 'content_pages.create',
                 'content_pages.edit',
                 'content_pages.delete',
+                'project_sectors.index',
+                'project_sectors.create',
+                'project_sectors.edit',
+                'project_sectors.delete',
             ],
             'view_customers' => ['customers.index'],
             'manage_membership_tiers' => [

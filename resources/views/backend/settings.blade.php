@@ -7,6 +7,8 @@
         $activeTab = in_array(request('tab', 'store'), ['store', 'seo', 'location', 'payment', 'tax', 'erp', 'whatsapp', 'social', 'boqi'], true) ? request('tab', 'store') : 'store';
         $logoPath = (string) ($storeSettings['store_logo_path'] ?? '');
         $logoUrl = $logoPath !== '' ? asset('storage/' . ltrim($logoPath, '/')) : null;
+        $faviconPath = (string) ($storeSettings['store_favicon_path'] ?? '');
+        $faviconUrl = $faviconPath !== '' ? asset('storage/' . ltrim($faviconPath, '/')) : asset('favicon.ico');
         $waGatewayRoutes = [
             'update' => route('whatsapp-gateway.update'),
             'prepare' => route('whatsapp-gateway.prepare'),
@@ -114,6 +116,27 @@
                                 <input type="file" name="store_logo" accept="image/*"
                                     class="w-full px-4 py-2.5 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-slate-200">
                                 <p class="text-xs text-slate-400 mt-1.5">Format gambar, maksimal 2 MB. Logo lama tetap dipakai kalau tidak upload file baru.</p>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row gap-5 mb-6 pb-6 border-b border-slate-100 dark:border-slate-700">
+                            <div class="w-24 h-24 rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700 flex items-center justify-center overflow-hidden">
+                                <img src="{{ $faviconUrl }}" alt="Favicon" class="w-12 h-12 object-contain">
+                            </div>
+                            <div class="flex-1">
+                                <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 uppercase tracking-wide">Favicon</label>
+                                <input type="file" name="store_favicon" accept=".ico,.png,.webp,.jpg,.jpeg,image/x-icon,image/png,image/webp,image/jpeg"
+                                    class="w-full px-4 py-2.5 text-sm border border-slate-200 dark:border-slate-600 rounded-xl bg-slate-50 dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500 dark:text-slate-200">
+                                <p class="text-xs text-slate-400 mt-1.5">Ikon di tab browser sekaligus ikon aplikasi (PWA &amp; iPhone). Gunakan PNG persegi minimal 512×512, maksimal 1 MB. File ICO hanya mengganti ikon tab browser.</p>
+                                @if ($faviconPath !== '')
+                                    <label class="inline-flex items-center gap-2 mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                        <input type="checkbox" name="reset_favicon" value="1" class="rounded border-slate-300">
+                                        Kembalikan ke favicon bawaan
+                                    </label>
+                                @endif
+                                @error('store_favicon')
+                                    <p class="text-xs text-red-500 mt-1.5">{{ $message }}</p>
+                                @enderror
                             </div>
                         </div>
 

@@ -202,6 +202,13 @@ return [
                 'permission' => 'member_tiers.index',
             ],
             [
+                'name' => 'Bidang Proyek',
+                'route' => 'project-sectors.index',
+                'active' => 'project-sectors.*',
+                'icon' => 'hard-hat',
+                'permission' => 'project_sectors.index',
+            ],
+            [
                 'name' => 'Master Kendaraan',
                 'route' => 'vehicles.index',
                 'active' => 'vehicles.*',

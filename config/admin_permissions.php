@@ -164,6 +164,15 @@ return [
                         'delete' => ['key' => 'member_tiers.delete', 'label' => 'Delete membership tiers'],
                     ],
                 ],
+                'project_sectors' => [
+                    'label' => 'Bidang Proyek',
+                    'permissions' => [
+                        'index' => ['key' => 'project_sectors.index', 'label' => 'Lihat daftar bidang proyek'],
+                        'create' => ['key' => 'project_sectors.create', 'label' => 'Tambah bidang proyek'],
+                        'edit' => ['key' => 'project_sectors.edit', 'label' => 'Ubah bidang proyek'],
+                        'delete' => ['key' => 'project_sectors.delete', 'label' => 'Hapus bidang proyek'],
+                    ],
+                ],
                 'vehicles' => [
                     'label' => 'Master Kendaraan',
                     'permissions' => [

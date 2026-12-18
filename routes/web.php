@@ -41,6 +41,7 @@ use App\Http\Controllers\PackingListController;
 use App\Http\Controllers\PaymentProofController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\ProjectSectorController;
 use App\Http\Controllers\ProformaInvoiceController;
 use App\Http\Controllers\PromoPageController;
 use App\Http\Controllers\QuotationController;
@@ -137,6 +138,11 @@ Route::middleware(['auth', 'admin', 'company.scope', 'erp.b2b'])->group(function
             ->middlewareFor(['create', 'store'], 'admin.permission:member_tiers.create')
             ->middlewareFor(['edit', 'update'], 'admin.permission:member_tiers.edit')
             ->middlewareFor(['destroy'], 'admin.permission:member_tiers.delete');
+        Route::resource('project-sectors', ProjectSectorController::class)->parameters(['project-sectors' => 'projectSector'])->except(['show'])
+            ->middlewareFor(['index'], 'admin.permission:project_sectors.index')
+            ->middlewareFor(['create', 'store'], 'admin.permission:project_sectors.create')
+            ->middlewareFor(['edit', 'update'], 'admin.permission:project_sectors.edit')
+            ->middlewareFor(['destroy'], 'admin.permission:project_sectors.delete');
         Route::resource('vehicles', VehicleController::class)->except(['show'])
             ->middlewareFor(['index'], 'admin.permission:vehicles.index')
             ->middlewareFor(['create', 'store'], 'admin.permission:vehicles.create')

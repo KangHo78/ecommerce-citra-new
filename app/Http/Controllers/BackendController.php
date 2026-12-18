@@ -19,6 +19,7 @@ use App\Support\BoqiFaq;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class BackendController extends Controller
 {
@@ -454,6 +455,8 @@ class BackendController extends Controller
 
         $request->validate([
             'store_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'store_favicon' => ['nullable', 'file', 'mimes:ico,png,webp,jpg,jpeg', 'max:1024'],
+            'reset_favicon' => ['nullable', 'boolean'],
         ]);
 
         $values = [];
@@ -464,9 +467,49 @@ class BackendController extends Controller
             $imageOptimizer->deletePublicFile($currentLogo);
         }
 
+        $currentFavicon = (string) StoreSetting::values()['store_favicon_path'];
+
+        if ($request->hasFile('store_favicon')) {
+            $favicon = $request->file('store_favicon');
+            $extension = strtolower((string) $favicon->guessExtension());
+            if (! in_array($extension, ['ico', 'png', 'webp', 'jpg', 'jpeg'], true)) {
+                $extension = 'png';
+            }
+            $values['store_favicon_path'] = $favicon->storeAs('store', 'favicon-'.Str::random(10).'.'.$extension, 'public');
+            $imageOptimizer->deletePublicFile($currentFavicon);
+
+            // App icons (apple-touch + PWA) follow the favicon when GD can read it (not .ico).
+            $appIcons = $imageOptimizer->storeAppIconSet($favicon, 'store/app-icons');
+            $this->deleteStoreAppIcons($imageOptimizer);
+            $values['store_app_icons'] = $appIcons ? json_encode($appIcons) : '';
+        } elseif ($request->boolean('reset_favicon') && $currentFavicon !== '') {
+            $values['store_favicon_path'] = '';
+            $values['store_app_icons'] = '';
+            $imageOptimizer->deletePublicFile($currentFavicon);
+            $this->deleteStoreAppIcons($imageOptimizer);
+        }
+
         StoreSetting::setMany($values);
 
         return redirect()->route('pages.settings', ['tab' => 'store'])->with('success', 'Profil toko berhasil disimpan.');
+    }
+
+    private function deleteStoreAppIcons(ImageOptimizer $imageOptimizer): void
+    {
+        $paths = json_decode((string) (StoreSetting::values()['store_app_icons'] ?? ''), true);
+
+        if (! is_array($paths)) {
+            return;
+        }
+
+        foreach ($paths as $path) {
+            $imageOptimizer->deletePublicFile(is_string($path) ? $path : null);
+        }
+
+        $directory = dirname((string) reset($paths));
+        if (str_starts_with($directory, 'store/app-icons/') && \Illuminate\Support\Facades\Storage::disk('public')->exists($directory)) {
+            \Illuminate\Support\Facades\Storage::disk('public')->deleteDirectory($directory);
+        }
     }
 
     public function changePassword()

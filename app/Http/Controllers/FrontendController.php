@@ -11,6 +11,7 @@ use App\Models\FlashSaleItem;
 use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Models\ProjectSector;
 use App\Models\PromoPage;
 use App\Models\Transaction;
 use App\Models\TransactionDetail;
@@ -80,6 +81,16 @@ class FrontendController extends Controller
             ->latest('id')
             ->take(3)
             ->get();
+        $projectSectors = ProjectSector::query()
+            ->active()
+            ->ordered()
+            ->get()
+            ->map(fn (ProjectSector $sector) => [
+                'name' => $sector->localizedName(),
+                'icon' => array_key_exists($sector->icon, ProjectSector::ICONS) ? $sector->icon : 'ri-tools-line',
+            ])
+            ->values()
+            ->all();
 
         return view('frontend.index', [
             'productsJson' => $products['home'],
@@ -89,6 +100,7 @@ class FrontendController extends Controller
             'bannersJson' => $banners,
             'sideBannersJson' => $sideBanners,
             'latestPosts' => $latestPosts,
+            'projectSectors' => $projectSectors,
         ]);
     }
 

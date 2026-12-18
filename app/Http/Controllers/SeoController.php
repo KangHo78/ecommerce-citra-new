@@ -27,26 +27,7 @@ class SeoController extends Controller
             'orientation' => 'any',
             'background_color' => '#f8fafc',
             'theme_color' => '#0a3268',
-            'icons' => [
-                [
-                    'src' => asset('pwa/boq-icon-192-v2.png'),
-                    'sizes' => '192x192',
-                    'type' => 'image/png',
-                    'purpose' => 'any',
-                ],
-                [
-                    'src' => asset('pwa/boq-icon-512-v2.png'),
-                    'sizes' => '512x512',
-                    'type' => 'image/png',
-                    'purpose' => 'any',
-                ],
-                [
-                    'src' => asset('pwa/boq-icon-maskable-512-v2.png'),
-                    'sizes' => '512x512',
-                    'type' => 'image/png',
-                    'purpose' => 'maskable',
-                ],
-            ],
+            'icons' => \App\Models\StoreSetting::manifestIcons(),
         ])->header('Content-Type', 'application/manifest+json');
     }
 

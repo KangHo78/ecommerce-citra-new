@@ -13,8 +13,13 @@
         <meta name="apple-mobile-web-app-title" content="{{ config('app.name') }}" />
         <link rel="canonical" href="{{ route('frontend.index') }}" />
         <link rel="manifest" href="{{ route('mobile-app.manifest') }}?v={{ urlencode($mobileAppVersion) }}" />
-        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any" />
-        <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('pwa/boq-apple-touch-icon-v2.png') }}" />
+        @php($customFavicon = \App\Models\StoreSetting::favicon())
+        @if ($customFavicon)
+            <link rel="icon" type="{{ $customFavicon['type'] }}" href="{{ $customFavicon['url'] }}" />
+        @else
+            <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any" />
+        @endif
+        <link rel="apple-touch-icon" sizes="180x180" href="{{ \App\Models\StoreSetting::appIcons()['apple'] }}" />
         @if ($mobilePreloadImage)
             <link rel="preload" as="image" href="{{ $mobilePreloadImage }}" fetchpriority="high" />
         @endif

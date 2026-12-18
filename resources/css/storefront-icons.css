@@ -102,6 +102,7 @@ span[class*=' fi-brands-']::before {
 }
 
 .ri-alarm-warning-fill::before { content: '\ea1c'; }
+.ri-anchor-line::before { content: '\ea30'; }
 .ri-arrow-down-s-line::before { content: '\ea4e'; }
 .ri-arrow-left-s-line::before { content: '\ea64'; }
 .ri-arrow-right-line::before { content: '\ea6c'; }
@@ -109,8 +110,12 @@ span[class*=' fi-brands-']::before {
 .ri-arrow-right-up-line::before { content: '\ea70'; }
 .ri-arrow-up-down-line::before { content: '\ea74'; }
 .ri-bank-card-line::before { content: '\ea92'; }
+.ri-building-2-line::before { content: '\eb09'; }
+.ri-building-4-line::before { content: '\eb0d'; }
 .ri-capsule-line::before { content: '\eb37'; }
+.ri-car-line::before { content: '\eb39'; }
 .ri-chat-1-line::before { content: '\eb4d'; }
+.ri-cpu-line::before { content: '\ebf0'; }
 .ri-drop-line::before { content: '\ec6a'; }
 .ri-facebook-line::before { content: '\ecbd'; }
 .ri-filter-3-line::before { content: '\ed25'; }
@@ -121,18 +126,34 @@ span[class*=' fi-brands-']::before {
 .ri-flask-line::before { content: '\ed3f'; }
 .ri-folder-2-line::before { content: '\ed52'; }
 .ri-gas-station-line::before { content: '\edad'; }
+.ri-government-line::before { content: '\edd9'; }
 .ri-hammer-line::before { content: '\edef'; }
 .ri-headphone-line::before { content: '\ee05'; }
+.ri-home-gear-line::before { content: '\ee28'; }
+.ri-hospital-line::before { content: '\ee37'; }
 .ri-instagram-line::before { content: '\ee66'; }
+.ri-leaf-line::before { content: '\eea3'; }
+.ri-microscope-line::before { content: '\ef56'; }
 .ri-oil-line::before { content: '\efae'; }
+.ri-plane-line::before { content: '\f005'; }
+.ri-plant-line::before { content: '\f007'; }
 .ri-price-tag-3-fill::before { content: '\f022'; }
+.ri-recycle-line::before { content: '\f05e'; }
 .ri-search-line::before { content: '\f0d1'; }
+.ri-settings-3-line::before { content: '\f0e6'; }
+.ri-shield-check-line::before { content: '\f100'; }
+.ri-ship-line::before { content: '\f110'; }
 .ri-shopping-bag-3-fill::before { content: '\f115'; }
 .ri-stack-line::before { content: '\f181'; }
 .ri-star-fill::before { content: '\f186'; }
 .ri-store-2-line::before { content: '\f1a5'; }
+.ri-temp-cold-line::before { content: '\f1f2'; }
 .ri-timer-flash-fill::before { content: '\f213'; }
+.ri-tools-line::before { content: '\f21b'; }
+.ri-train-line::before { content: '\f223'; }
+.ri-truck-line::before { content: '\f231'; }
 .ri-user-smile-line::before { content: '\f274'; }
+.ri-water-flash-line::before { content: '\f2b0'; }
 .ri-whatsapp-line::before { content: '\f2bc'; }
 .ri-windy-line::before { content: '\f2ca'; }
 .ri-youtube-line::before { content: '\f2d5'; }
