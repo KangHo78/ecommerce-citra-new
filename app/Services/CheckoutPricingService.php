@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StockTracking;
 use App\Models\FlashSaleItem;
 use App\Models\ProductVariant;
 use Illuminate\Support\Collection;
@@ -63,7 +64,7 @@ class CheckoutPricingService
                 ]);
             }
 
-            if ((int) $variant->stock < $request['quantity']) {
+            if (StockTracking::enabled() && (int) $variant->stock < $request['quantity']) {
                 throw ValidationException::withMessages([
                     'items' => (int) $variant->stock < 1
                         ? 'Stok salah satu produk sudah habis.'

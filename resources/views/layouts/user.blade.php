@@ -56,9 +56,12 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @yield('style')
         @stack('structured_data')
+        @unless (\App\Support\StockTracking::enabled())
+            <style>.stock-hidden [data-stock-info] { display: none !important; }</style>
+        @endunless
     </head>
 
-    <body class="@yield('body_class', 'bg-stone-50 text-slate-800') {{ $showMobileTaskNavigation ? 'ec-has-bottom-nav pb-20 md:pb-0' : '' }}">
+    <body class="@yield('body_class', 'bg-stone-50 text-slate-800') {{ \App\Support\StockTracking::enabled() ? '' : 'stock-hidden' }} {{ $showMobileTaskNavigation ? 'ec-has-bottom-nav pb-20 md:pb-0' : '' }}">
         <div class="min-h-screen">
             @yield('content')
         </div>

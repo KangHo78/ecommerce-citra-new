@@ -73,6 +73,48 @@ class MemberCheckoutFlowTest extends TestCase
         $this->assertSame(10, (int) $secondVariant->fresh()->stock);
     }
 
+    public function test_out_of_stock_items_can_be_ordered_when_stock_tracking_is_disabled(): void
+    {
+        Mail::fake();
+        config(['storefront.stock_tracking' => false]);
+        $member = User::factory()->create(['email' => 'member-backorder@example.test']);
+        $address = $this->makeAddress($member, 'Alamat Backorder');
+        [$variant] = $this->makeVariants();
+        $variant->update(['stock' => 0]);
+
+        $this->actingAs($member)
+            ->postJson(route('frontend.cart.store'), ['product_variant_id' => $variant->id, 'quantity' => 3])
+            ->assertOk();
+        $cart = Cart::query()->where('user_id', $member->id)->firstOrFail();
+
+        $this->postJson(route('frontend.cart.prepare-checkout'), ['cart_ids' => [$cart->id]])->assertOk();
+
+        $items = [$this->checkoutItem($variant, 3)];
+        $this->postJson(route('frontend.checkout.manual-payment'), [
+            'items' => $items,
+            'company_id' => $variant->product->company_id,
+            'shipping_cost' => 15000,
+            'shipping_label' => 'JNE REG',
+            'shipping_quote_token' => $this->checkoutShippingQuote($items, (int) $variant->product->company_id, 99, 15000, 'JNE REG'),
+            'address_id' => $address->id,
+        ])->assertOk()->assertJson(['ok' => true]);
+
+        $this->assertSame(3, (int) Transaction::query()->firstOrFail()->details->first()->quantity);
+        $this->assertSame(0, (int) $variant->fresh()->stock);
+    }
+
+    public function test_out_of_stock_items_are_rejected_when_stock_tracking_is_enabled(): void
+    {
+        config(['storefront.stock_tracking' => true]);
+        $member = User::factory()->create();
+        [$variant] = $this->makeVariants();
+        $variant->update(['stock' => 0]);
+
+        $this->actingAs($member)
+            ->postJson(route('frontend.cart.store'), ['product_variant_id' => $variant->id, 'quantity' => 1])
+            ->assertStatus(422);
+    }
+
     public function test_member_cannot_checkout_using_another_users_address(): void
     {
         $member = User::factory()->create();

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StockTracking;
 use App\Models\Coupon;
 use App\Models\CouponRedemption;
 use App\Models\FlashSaleItem;
@@ -65,7 +66,7 @@ class CommerceReservationService
                 ->where('status', 'reserved')
                 ->sum('quantity');
             $available = max(0, (int) $variant->stock - $alreadyReserved);
-            if ($quantity > $available) {
+            if (StockTracking::enabled() && $quantity > $available) {
                 throw ValidationException::withMessages([
                     'items' => $available < 1 ? 'Stok salah satu produk sudah habis atau sedang dipesan.' : "Stok tersedia hanya {$available}.",
                 ]);
@@ -145,6 +146,13 @@ class CommerceReservationService
             }
             if ($reservation->status !== 'reserved') {
                 throw ValidationException::withMessages(['stock' => 'Reservasi stok transaksi sudah tidak aktif.']);
+            }
+
+            if (! StockTracking::enabled()) {
+                // Stok tidak dilacak: stok tidak dipotong (ERP tetap sumber stok; pesanan masuk sebagai backorder bila kurang).
+                $reservation->update(['status' => 'committed', 'committed_at' => now()]);
+
+                continue;
             }
 
             $variant = ProductVariant::query()->lockForUpdate()->findOrFail($reservation->product_variant_id);

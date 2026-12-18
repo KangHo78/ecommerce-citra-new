@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StockTracking;
 use App\Http\Controllers\Concerns\ScopesToActiveCompany;
 use App\Models\ProductVariant;
 use App\Models\StockMovement;
@@ -64,7 +65,7 @@ class TransactionController extends Controller
                     $committedReservation = app(CommerceReservationService::class)
                         ->commitInventory($lockedTransaction, $request->user()?->id);
 
-                    if (! $committedReservation) {
+                    if (! $committedReservation && StockTracking::enabled()) {
                         foreach ($lockedTransaction->details as $detail) {
                             $variantId = (int) ($detail->product_variant_id ?? 0);
                             $qty = (int) ($detail->quantity ?? 0);

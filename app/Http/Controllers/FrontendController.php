@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StockTracking;
 use App\Models\Banner;
 use App\Models\Cart;
 use App\Models\CategoryDetail;
@@ -256,7 +257,7 @@ class FrontendController extends Controller
                     ->all(),
                 'price' => $price,
                 'originalPrice' => $basePrice,
-                'stock' => (int) ($variant->stock ?? 0),
+                'stock' => StockTracking::forDisplay($variant->stock ?? 0),
                 'unit' => 'pcs',
                 'isFlashSale' => (bool) $flashItem,
                 'sold' => $sold,
@@ -594,7 +595,7 @@ class FrontendController extends Controller
                 'sold' => $sold,
                 'rating' => $rating,
                 'reviews' => $reviews,
-                'stock' => (int) $variant->stock,
+                'stock' => StockTracking::forDisplay($variant->stock),
                 'description' => $product->description,
                 'specificationImage' => filled($product->specification_image)
                     ? $this->normalizeImageUrl((string) $product->specification_image)
@@ -629,7 +630,7 @@ class FrontendController extends Controller
                             'image' => $this->resolveProductVariantImageUrl($product, $pv, '700x700'),
                             'price' => $basePrice,
                             'displayPrice' => $displayPrice,
-                            'stock' => (int) $pv->stock,
+                            'stock' => StockTracking::forDisplay($pv->stock),
                         ];
                     })
                     ->values()
@@ -946,12 +947,12 @@ class FrontendController extends Controller
             $variantCombinations = $product->productVariants
                 ->map(fn ($pv) => [
                     'id' => (int) $pv->id,
-                    'stock' => (int) $pv->stock,
+                    'stock' => StockTracking::forDisplay($pv->stock),
                     'attributes' => $this->buildVariantFilterPairs($product, $pv),
                 ])
                 ->values()
                 ->all();
-            $totalStock = (int) $product->productVariants->sum('stock');
+            $totalStock = StockTracking::forDisplay($product->productVariants->sum('stock'));
 
             $variantPrices = $product->productVariants
                 ->pluck('price')
@@ -1125,7 +1126,7 @@ class FrontendController extends Controller
                     'category' => (string) ($product->categoryDetail?->name ?? $product->mainCategory?->name ?? 'Produk Redeem'),
                     'image' => $this->resolveProductVariantImageUrl($product, $variant, '400x400'),
                     'redeemPoints' => (int) ($product->redeem_points ?? 0),
-                    'stock' => (int) $variant->stock,
+                    'stock' => StockTracking::forDisplay($variant->stock),
                     'variant' => $variant->attributeSummary(),
                     'sold' => (int) ($soldMap[$product->id] ?? 0),
                     'rating' => $stats ? round((float) $stats->avg_rating, 1) : 0.0,
@@ -1465,11 +1466,11 @@ class FrontendController extends Controller
             /** @var ProductVariant|null $variant */
             $variant = $row->productVariant;
             $product = $variant?->product;
-            if (! $variant || ! $product || $product->status !== 'active' || (int) $variant->stock < 1) {
+            if (! $variant || ! $product || $product->status !== 'active' || ! StockTracking::available($variant->stock)) {
                 return null;
             }
 
-            $qty = min((int) $row->quantity, max(0, (int) $variant->stock));
+            $qty = min((int) $row->quantity, StockTracking::forDisplay($variant->stock));
             if ($qty < 1) {
                 return null;
             }

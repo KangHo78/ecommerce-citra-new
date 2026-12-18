@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Mobile\V1;
 
+use App\Support\StockTracking;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\Mobile\V1\MobileProductListResource;
 use App\Models\Cart;
@@ -164,7 +165,7 @@ class MobileCommerceController extends Controller
             $variant = $cart->productVariant;
             $product = $variant?->product;
             $companyActive = (bool) $product?->company?->is_active;
-            $availableStock = max(0, (int) ($variant?->stock ?? 0));
+            $availableStock = StockTracking::forDisplay($variant?->stock ?? 0);
             $available = $variant && $product && $product->status === 'active' && $companyActive
                 && $availableStock >= (int) $cart->quantity;
             $issue = match (true) {
@@ -214,6 +215,10 @@ class MobileCommerceController extends Controller
         $product = $variant->product;
         if (! $product || $product->status !== 'active' || ! $product->company?->is_active) {
             throw ValidationException::withMessages(['product_variant_id' => 'Produk ini sudah tidak tersedia.']);
+        }
+
+        if (! StockTracking::enabled()) {
+            return;
         }
 
         $stock = max(0, (int) $variant->stock);

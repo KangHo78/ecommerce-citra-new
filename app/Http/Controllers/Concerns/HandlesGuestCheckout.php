@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Support\StockTracking;
 use App\Models\Address;
 use App\Models\ProductVariant;
 use App\Models\User;
@@ -156,7 +157,7 @@ trait HandlesGuestCheckout
             }
 
             $stock = max(0, (int) $variant->stock);
-            if ($stock < $requestedQuantity) {
+            if (StockTracking::enabled() && $stock < $requestedQuantity) {
                 throw ValidationException::withMessages([
                     'items' => $stock < 1
                         ? 'Stok salah satu produk sudah habis.'

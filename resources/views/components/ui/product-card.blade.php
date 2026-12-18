@@ -10,7 +10,7 @@
             <h3 class="line-clamp-2 min-h-10 text-sm font-bold leading-5 text-slate-900">{{ $name }}</h3>
             @if($sku)<p class="text-xs font-medium text-slate-500">SKU {{ $sku }}</p>@endif
             @if($price !== null)<x-ui.price :amount="$price" />@endif
-            <div class="flex items-center justify-between gap-2 text-xs text-slate-600">@if($stock !== null)<span>{{ $stock > 0 ? __('storefront.stock', ['count' => $stock]) : __('storefront.out_of_stock') }}</span>@endif @if($unit)<span>/ {{ $unit }}</span>@endif</div>
+            <div class="flex items-center justify-between gap-2 text-xs text-slate-600">@if($stock !== null)<span data-stock-info>{{ $stock > 0 ? __('storefront.stock', ['count' => $stock]) : __('storefront.out_of_stock') }}</span>@endif @if($unit)<span>/ {{ $unit }}</span>@endif</div>
         </div>
     </a>
 </article>

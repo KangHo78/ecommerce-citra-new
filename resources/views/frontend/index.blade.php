@@ -737,7 +737,7 @@
                         <a href="{{ url('/detail-produk/' . $rp['slug']) }}" class="store-product-name line-clamp-2 hover:text-blue-700">{{ $rp['name'] }}</a>
                         <p class="store-product-variant truncate">{{ $rpVariant ?: ($rp['category'] ?? __('storefront.industrial_product')) }}</p>
                         <p class="store-product-price">Rp {{ number_format((int) ($rp['price'] ?? 0), 0, ',', '.') }}</p>
-                        <p class="mt-1 text-[11px] font-medium text-slate-500">{{ (int) ($rp['stock'] ?? 0) > 0 ? __('storefront.stock', ['count' => number_format((int) $rp['stock'])]).' pcs' : __('storefront.out_of_stock') }} &middot; {{ __('storefront.unit') }} pcs</p>
+                        <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>{{ (int) ($rp['stock'] ?? 0) > 0 ? __('storefront.stock', ['count' => number_format((int) $rp['stock'])]).' pcs' : __('storefront.out_of_stock') }} &middot; </span>{{ __('storefront.unit') }} pcs</p>
                         <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>{{ $rp['storeName'] ?: __('storefront.industrial_partner') }}</span></p>
                         <div class="store-product-meta">
                             <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>{{ number_format((float) ($rp['rating'] ?? 0), 1) }} <span class="font-normal text-slate-400">({{ number_format((int) ($rp['reviews'] ?? 0)) }})</span></span>
@@ -997,7 +997,7 @@
               <a href="${productUrl}" class="store-product-name line-clamp-2 hover:text-blue-700">${productName}</a>
               <p class="store-product-variant truncate">${escapeHtml(variantLabel)}</p>
               <p class="store-product-price">${priceLabel}</p>
-              <p class="mt-1 text-[11px] font-medium text-slate-500">${Number(p.stock || 0) > 0 ? `${formatStorefrontText(storefrontText.stock, { count: Number(p.stock).toLocaleString() })} ${escapeHtml(p.unit || 'pcs')}` : storefrontText.outOfStock} &middot; ${storefrontText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
+              <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>${Number(p.stock || 0) > 0 ? `${formatStorefrontText(storefrontText.stock, { count: Number(p.stock).toLocaleString() })} ${escapeHtml(p.unit || 'pcs')}` : storefrontText.outOfStock} &middot; </span>${storefrontText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
               <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${sellerName}</span></p>
               <div class="store-product-meta">
                 <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>${Number(p.rating || 0).toFixed(1)} <span class="font-normal text-slate-400">(${Number(p.reviews || 0).toLocaleString('id-ID')})</span></span>

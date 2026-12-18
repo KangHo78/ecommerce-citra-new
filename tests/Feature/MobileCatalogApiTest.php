@@ -160,6 +160,18 @@ class MobileCatalogApiTest extends TestCase
         $this->assertFalse($slugs->contains($outOfStock->slug));
     }
 
+    public function test_home_shows_products_without_stock_as_available_when_stock_tracking_is_disabled(): void
+    {
+        config(['storefront.stock_tracking' => false]);
+        $product = Product::query()->storefrontVisible()->whereHas('productVariants')->latest('id')->firstOrFail();
+        $product->productVariants()->update(['stock' => 0]);
+
+        $featured = collect($this->getJson('/api/mobile/v1/home')->assertOk()->json('data.featured_products'))->firstWhere('slug', $product->slug);
+
+        $this->assertNotNull($featured);
+        $this->assertTrue($featured['in_stock']);
+    }
+
     public function test_home_exposes_mobile_hero_banners_separately_from_desktop_carousel(): void
     {
         \App\Models\Banner::query()->create(['type' => 'carousel', 'image' => 'banners/desktop.webp', 'sort_order' => 1, 'is_active' => true]);

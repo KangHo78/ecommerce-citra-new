@@ -79,7 +79,7 @@
 
                     <div class="flat-filter-section">
                         <h4 class="mb-3 text-sm font-medium text-slate-950">{{ __('storefront.product_status') }}</h4>
-                        <label class="flex items-center gap-2 text-sm text-slate-700"><input id="filterStock" type="checkbox" class="accent-blue-500" onchange="applyFilters()"> {{ __('storefront.in_stock_only') }}</label>
+                        <label data-stock-info class="flex items-center gap-2 text-sm text-slate-700"><input id="filterStock" type="checkbox" class="accent-blue-500" onchange="applyFilters()"> {{ __('storefront.in_stock_only') }}</label>
                     </div>
 
                     <div class="flat-filter-section">
@@ -381,7 +381,7 @@
                     <a href="${productUrl}" class="store-product-name line-clamp-2 hover:text-blue-700">${escapeHtml(p.name)}</a>
                     <p class="store-product-variant truncate">${escapeHtml(variantLabel)}</p>
                     <p class="store-product-price">Rp ${Number(p.price || 0).toLocaleString('id-ID')}</p>
-                    <p class="mt-1 text-[11px] font-medium text-slate-500">${Number(p.stock || 0) > 0 ? `${searchText.stock.replace(':count', Number(p.stock).toLocaleString())} ${escapeHtml(p.unit || 'pcs')}` : searchText.outOfStock} &middot; ${searchText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
+                    <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>${Number(p.stock || 0) > 0 ? `${searchText.stock.replace(':count', Number(p.stock).toLocaleString())} ${escapeHtml(p.unit || 'pcs')}` : searchText.outOfStock} &middot; </span>${searchText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
                     <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${escapeHtml(p.storeName || searchText.industrialPartner)}</span></p>
                     <div class="store-product-meta">
                         <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>${Number(p.rating || 0).toFixed(1)} <span class="font-normal text-slate-400">(${Number(p.reviews || 0).toLocaleString('id-ID')})</span></span>

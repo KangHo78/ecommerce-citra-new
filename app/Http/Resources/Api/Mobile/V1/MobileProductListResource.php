@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\Mobile\V1;
 
+use App\Support\StockTracking;
 use App\Models\Product;
 use App\Support\CatalogImageUrl;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class MobileProductListResource extends JsonResource
             'image' => CatalogImageUrl::make($this->firstAvailableImagePath()),
             'price_min' => $prices->isNotEmpty() ? $prices->min() : null,
             'price_max' => $prices->isNotEmpty() ? $prices->max() : null,
-            'in_stock' => $variants->contains(fn ($variant) => (int) ($variant->stock ?? 0) > 0),
+            'in_stock' => $variants->contains(fn ($variant) => StockTracking::available($variant->stock ?? 0)),
             'sku' => $firstVariant?->sku,
             'variant_summary' => $firstVariant?->attributeSummary(),
             'seller' => [

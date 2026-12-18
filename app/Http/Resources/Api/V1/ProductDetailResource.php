@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Api\V1;
 
+use App\Support\StockTracking;
 use App\Models\Product;
 use App\Services\ProductSpecificationService;
 use App\Support\CatalogImageUrl;
@@ -70,7 +71,7 @@ class ProductDetailResource extends JsonResource
             ],
             'price_min' => $prices->isNotEmpty() ? $prices->min() : null,
             'price_max' => $prices->isNotEmpty() ? $prices->max() : null,
-            'in_stock' => $variants->contains(fn ($v) => (int) ($v->stock ?? 0) > 0),
+            'in_stock' => $variants->contains(fn ($v) => StockTracking::available($v->stock ?? 0)),
             'image' => CatalogImageUrl::make($this->firstAvailableImagePath()),
             'specification_image' => CatalogImageUrl::make($this->specification_image),
             'specifications' => $specifications,

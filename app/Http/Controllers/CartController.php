@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StockTracking;
 use App\Models\Cart;
 use App\Models\Coupon;
 use App\Models\FlashSaleItem;
@@ -295,7 +296,7 @@ class CartController extends Controller
         return $rows->map(function (Cart $row) {
             $variant = $row->productVariant;
             $product = $variant?->product;
-            if (! $variant || ! $product || $product->status !== 'active' || (int) $variant->stock < 1) {
+            if (! $variant || ! $product || $product->status !== 'active' || ! StockTracking::available($variant->stock)) {
                 return null;
             }
 
@@ -329,7 +330,7 @@ class CartController extends Controller
                 'price' => $salePrice,
                 'origPrice' => $basePrice,
                 'qty' => (int) $row->quantity,
-                'stock' => (int) $variant->stock,
+                'stock' => StockTracking::forDisplay($variant->stock),
                 'image' => $this->resolveVariantImageUrl($variant),
                 'isFlashSale' => (bool) $flashItem,
             ];
@@ -454,6 +455,10 @@ class CartController extends Controller
 
         if (! $product || $product->status !== 'active') {
             $this->abortJson(422, 'Produk ini sudah tidak tersedia.');
+        }
+
+        if (! StockTracking::enabled()) {
+            return;
         }
 
         $stock = max(0, (int) $variant->stock);

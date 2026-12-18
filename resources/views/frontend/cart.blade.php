@@ -448,6 +448,7 @@
             if (Number(item.stock || 0) > 0) {
                 const stockNote = document.createElement('p');
                 stockNote.className = 'mt-2 text-[11px] text-slate-400';
+                stockNote.setAttribute('data-stock-info', '');
                 stockNote.textContent = cartT('stock_available', { count: Number(item.stock || 0) });
                 content.appendChild(stockNote);
             }

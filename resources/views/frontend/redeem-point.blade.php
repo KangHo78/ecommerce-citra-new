@@ -77,7 +77,7 @@
                                 <span class="text-slate-300">|</span>
                                 <span>{{ number_format((int) $product['reviews']) }} ulasan</span>
                                 <span class="text-slate-300">|</span>
-                                <span>Stok {{ number_format((int) $product['stock']) }}</span>
+                                <span data-stock-info>Stok {{ number_format((int) $product['stock']) }}</span>
                             </div>
 
                             <div class="mt-4 rounded-2xl bg-amber-50 border border-amber-100 px-3 py-3">

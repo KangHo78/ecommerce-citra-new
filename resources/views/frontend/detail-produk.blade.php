@@ -468,7 +468,7 @@
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-[11px] font-bold uppercase tracking-[.12em] text-blue-800">{{ $productData['categoryName'] }} <span class="text-slate-300">&bull;</span> {{ __('storefront.product_detail.industrial_supply') }}</span>
                     <div class="flex items-center gap-2">
-                        <span id="stockStatusBadge" class="text-xs font-medium flex items-center gap-1 rounded-full px-2.5 py-1 {{ ($productData['stock'] ?? 0) <= 0 ? 'bg-red-50 text-red-600' : (($productData['stock'] ?? 0) <= 5 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-700') }}">
+                        <span id="stockStatusBadge" data-stock-info class="text-xs font-medium flex items-center gap-1 rounded-full px-2.5 py-1 {{ ($productData['stock'] ?? 0) <= 0 ? 'bg-red-50 text-red-600' : (($productData['stock'] ?? 0) <= 5 ? 'bg-amber-50 text-amber-600' : 'bg-emerald-50 text-emerald-700') }}">
                             <span id="stockStatusDot" class="w-2 h-2 rounded-full {{ ($productData['stock'] ?? 0) <= 0 ? 'bg-red-500' : (($productData['stock'] ?? 0) <= 5 ? 'bg-amber-500' : 'bg-emerald-500') }}"></span>
                             <span id="stockStatusText">{{ ($productData['stock'] ?? 0) <= 0 ? __('storefront.product_detail.stock_empty') : (($productData['stock'] ?? 0) <= 5 ? __('storefront.product_detail.stock_limited') : __('storefront.product_detail.stock_available')) }}</span>
                         </span>
@@ -593,7 +593,7 @@
                         </div>
                     @endif
 
-                    <div class="mt-3 flex items-center gap-2 text-xs text-slate-600">
+                    <div data-stock-info class="mt-3 flex items-center gap-2 text-xs text-slate-600">
                         <span id="stockStatusDotSide" class="h-2 w-2 rounded-full {{ ($productData['stock'] ?? 0) > 0 ? 'bg-emerald-500' : 'bg-rose-500' }}"></span>
                         <span>{!! __('storefront.product_detail.remaining_stock', ['count' => '<strong id="productStock" class="font-semibold text-slate-800">'.number_format((int) $productData['stock']).'</strong>']) !!}</span>
                     </div>
@@ -699,7 +699,7 @@
                             <div class="product-spec-row"><dt>{{ $group['label'] }}</dt><dd data-variant-spec="{{ $group['key'] }}">{{ $defaultOther[$group['key']] ?? '-' }}</dd></div>
                         @endforeach
                         <div class="product-spec-row"><dt>SKU</dt><dd id="productSpecSku">{{ $productData['sku'] ?: '-' }}</dd></div>
-                        <div class="product-spec-row"><dt>{{ __('storefront.product_detail.stock') }}</dt><dd id="productSpecStock">{{ number_format((int) $productData['stock']) }} pcs</dd></div>
+                        <div data-stock-info class="product-spec-row"><dt>{{ __('storefront.product_detail.stock') }}</dt><dd id="productSpecStock">{{ number_format((int) $productData['stock']) }} pcs</dd></div>
                     </dl>
                     @if (!empty($productData['specificationImage']))
                         <figure class="flex min-h-64 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-4">
@@ -730,7 +730,7 @@
                             <tr>
                                 @foreach ($otherGroups as $group)<th class="px-4 py-3 font-semibold">{{ $group['label'] }}</th>@endforeach
                                 <th class="px-4 py-3 font-semibold">SKU</th>
-                                <th class="px-4 py-3 font-semibold">{{ __('storefront.product_detail.stock') }}</th>
+                                <th data-stock-info class="px-4 py-3 font-semibold">{{ __('storefront.product_detail.stock') }}</th>
                                 <th class="px-4 py-3 font-semibold">{{ __('storefront.product_detail.price') }}</th>
                             </tr>
                         </thead>
@@ -741,7 +741,7 @@
                                         <td class="px-4 py-3 text-slate-700">{{ $option['attributes'][$group['key']] ?? '-' }}</td>
                                     @endforeach
                                     <td class="px-4 py-3 font-mono text-xs text-slate-600">{{ $option['label'] ?? '-' }}</td>
-                                    <td class="px-4 py-3"><span class="{{ ((int) ($option['stock'] ?? 0)) > 0 ? 'text-emerald-700' : 'text-red-600' }}">{{ number_format((int) ($option['stock'] ?? 0)) }}</span></td>
+                                    <td data-stock-info class="px-4 py-3"><span class="{{ ((int) ($option['stock'] ?? 0)) > 0 ? 'text-emerald-700' : 'text-red-600' }}">{{ number_format((int) ($option['stock'] ?? 0)) }}</span></td>
                                     <td class="px-4 py-3 font-semibold text-slate-900">Rp {{ number_format($option['displayPrice'] ?? $option['price'] ?? 0, 0, ',', '.') }}</td>
                                 </tr>
                             @empty
@@ -889,9 +889,9 @@
         <div class="flex items-center justify-between gap-3 text-xs text-slate-500">
             <div>
                 <div class="font-semibold text-slate-800" id="mobileStickyPrice">Rp {{ number_format($displayPrice, 0, ',', '.') }}</div>
-                <div id="mobileStickyStock">{{ __('storefront.product_detail.stock_items', ['count' => number_format((int) ($productData['stock'] ?? 0))]) }}</div>
+                <div id="mobileStickyStock" data-stock-info>{{ __('storefront.product_detail.stock_items', ['count' => number_format((int) ($productData['stock'] ?? 0))]) }}</div>
             </div>
-            <div id="mobileStickyStatus" class="text-right font-semibold {{ ($productData['stock'] ?? 0) <= 0 ? 'text-red-600' : (($productData['stock'] ?? 0) <= 5 ? 'text-amber-600' : 'text-blue-600') }}">
+            <div id="mobileStickyStatus" data-stock-info class="text-right font-semibold {{ ($productData['stock'] ?? 0) <= 0 ? 'text-red-600' : (($productData['stock'] ?? 0) <= 5 ? 'text-amber-600' : 'text-blue-600') }}">
                 {{ ($productData['stock'] ?? 0) <= 0 ? __('storefront.product_detail.stock_empty') : (($productData['stock'] ?? 0) <= 5 ? __('storefront.product_detail.stock_limited') : __('storefront.product_detail.ready_to_buy')) }}
             </div>
         </div>
@@ -946,7 +946,7 @@
                 <img id="drawerProductImage" src="{{ $productData['image'] }}" alt="{{ $productData['name'] }}" class="w-20 h-20 rounded-xl object-cover border border-slate-200">
                 <div class="flex-1">
                     <div id="drawerProductPrice" class="text-xl font-bold text-blue-600 mb-1">Rp {{ number_format($displayPrice, 0, ',', '.') }}</div>
-                    <div id="drawerProductStock" class="text-xs text-slate-500">{{ __('storefront.product_detail.stock_label', ['count' => number_format((int) ($productData['stock'] ?? 0))]) }}</div>
+                    <div id="drawerProductStock" data-stock-info class="text-xs text-slate-500">{{ __('storefront.product_detail.stock_label', ['count' => number_format((int) ($productData['stock'] ?? 0))]) }}</div>
                 </div>
             </div>
 

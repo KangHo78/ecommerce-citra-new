@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StockTracking;
 use App\Models\ContentPage;
 use App\Models\FlashSale;
 use App\Models\MainCategory;
@@ -383,14 +384,14 @@ PROMPT;
             $description = mb_substr(trim(preg_replace('/\s+/', ' ', strip_tags((string) $product->description)) ?? ''), 0, 220);
             $variants = $product->productVariants
                 ->take(12)
-                ->map(fn ($variant) => $variant->attributeSummary().' (SKU '.($variant->sku ?: '-').', '.((int) $variant->stock > 0 ? 'tersedia' : 'habis').')')
+                ->map(fn ($variant) => $variant->attributeSummary().' (SKU '.($variant->sku ?: '-').', '.(StockTracking::available($variant->stock) ? 'tersedia' : 'habis').')')
                 ->implode('; ');
 
             return sprintf(
                 '- %s | %s | %s | %s | %s | varian: %s',
                 $product->name,
                 $price,
-                ((int) $product->product_variants_sum_stock > 0 ? 'tersedia' : 'stok habis'),
+                (StockTracking::available($product->product_variants_sum_stock) ? 'tersedia' : 'stok habis'),
                 route('frontend.detail-produk', ['slug' => $product->slug]),
                 $description,
                 $variants ?: 'tidak ada detail varian'
@@ -633,7 +634,7 @@ PROMPT;
                 'image' => CatalogImageUrl::make($product->firstAvailableImagePath()),
                 'price_min' => $minimum !== null ? (int) $minimum : null,
                 'price_max' => $maximum !== null ? (int) $maximum : null,
-                'in_stock' => (int) $product->product_variants_sum_stock > 0,
+                'in_stock' => StockTracking::available($product->product_variants_sum_stock),
             ];
         })->all();
     }

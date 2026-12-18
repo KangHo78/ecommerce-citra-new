@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\Mobile\V1;
 
+use App\Support\StockTracking;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Api\Mobile\V1\MobileProductDetailResource;
 use App\Http\Resources\Api\Mobile\V1\MobileProductListResource;
@@ -24,9 +25,9 @@ class MobileCatalogController extends Controller
 
     public function home(Request $request): JsonResponse
     {
-        // Beranda hanya menampilkan produk yang punya minimal satu varian berstok (stok 0 disembunyikan).
+        // Saat stok dilacak, beranda hanya menampilkan produk yang punya minimal satu varian berstok.
         $products = $this->baseProductQuery()
-            ->whereHas('productVariants', fn ($variant) => $variant->where('stock', '>', 0))
+            ->when(StockTracking::enabled(), fn ($query) => $query->whereHas('productVariants', fn ($variant) => $variant->where('stock', '>', 0)))
             ->latest('id')
             ->limit(8)
             ->get();
@@ -172,7 +173,7 @@ class MobileCatalogController extends Controller
             $query->whereHas('company', fn ($company) => $company->where('slug', $filters['seller'])->where('is_active', true));
         }
 
-        if (($filters['in_stock'] ?? false) === true || ($filters['in_stock'] ?? null) === '1') {
+        if (StockTracking::enabled() && (($filters['in_stock'] ?? false) === true || ($filters['in_stock'] ?? null) === '1')) {
             $query->whereHas('productVariants', fn ($variant) => $variant->where('stock', '>', 0));
         }
 

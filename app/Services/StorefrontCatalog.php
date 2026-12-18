@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\StockTracking;
 use App\Models\CategoryDetail;
 use App\Models\MainCategory;
 use App\Models\Product;
@@ -61,7 +62,7 @@ class StorefrontCatalog
             'parents' => $list($input['parents'] ?? []),
             'item' => trim((string) ($input['item'] ?? '')),
             'q' => trim((string) ($input['q'] ?? '')),
-            'stock' => filter_var($input['stock'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            'stock' => StockTracking::enabled() && filter_var($input['stock'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'rating' => max(0, min(5, (float) ($input['rating'] ?? 0))),
             'variants' => $variants,
             'sort' => in_array($input['sort'] ?? '', ['newest', 'cheap', 'expensive', 'rating', 'sold', 'relevance'], true) ? $input['sort'] : 'newest',
@@ -145,8 +146,8 @@ class StorefrontCatalog
      */
     public function cachedFirstPage(string $sort, int $perPage): array
     {
-        // Beranda hanya menampilkan produk yang punya minimal satu varian berstok (stok 0 disembunyikan).
-        $f = self::filters(['sort' => $sort, 'stock' => true]);
+        // Saat stok dilacak, beranda hanya menampilkan produk yang punya minimal satu varian berstok.
+        $f = self::filters(['sort' => $sort, 'stock' => StockTracking::enabled()]);
         [$ids, $total] = Cache::remember("storefront:first:{$sort}:{$perPage}", 300, function () use ($f, $perPage) {
             $query = $this->query($f);
 
