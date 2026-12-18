@@ -150,6 +150,16 @@ class MobileCatalogApiTest extends TestCase
             ->assertJsonMissingPath('data.0.stock');
     }
 
+    public function test_home_hides_products_without_stock(): void
+    {
+        $outOfStock = Product::query()->storefrontVisible()->whereHas('productVariants')->latest('id')->firstOrFail();
+        $outOfStock->productVariants()->update(['stock' => 0]);
+
+        $slugs = collect($this->getJson('/api/mobile/v1/home')->assertOk()->json('data.featured_products'))->pluck('slug');
+
+        $this->assertFalse($slugs->contains($outOfStock->slug));
+    }
+
     public function test_home_exposes_mobile_hero_banners_separately_from_desktop_carousel(): void
     {
         \App\Models\Banner::query()->create(['type' => 'carousel', 'image' => 'banners/desktop.webp', 'sort_order' => 1, 'is_active' => true]);

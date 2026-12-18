@@ -24,7 +24,9 @@ class MobileCatalogController extends Controller
 
     public function home(Request $request): JsonResponse
     {
+        // Beranda hanya menampilkan produk yang punya minimal satu varian berstok (stok 0 disembunyikan).
         $products = $this->baseProductQuery()
+            ->whereHas('productVariants', fn ($variant) => $variant->where('stock', '>', 0))
             ->latest('id')
             ->limit(8)
             ->get();
