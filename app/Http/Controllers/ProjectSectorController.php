@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProjectSector;
-use App\Services\ProjectSectorLinks;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -12,7 +11,7 @@ class ProjectSectorController extends Controller
 {
     public function index()
     {
-        $sectors = ProjectSector::query()->withCount('products')->ordered()->get();
+        $sectors = ProjectSector::query()->ordered()->get();
 
         return view('backend.project-sectors.index', compact('sectors'));
     }
@@ -39,8 +38,6 @@ class ProjectSectorController extends Controller
             'is_active' => $request->boolean('is_active'),
         ]);
 
-        app(ProjectSectorLinks::class)->relinkAll();
-
         return redirect()->route('project-sectors.index')->with('success', 'Bidang proyek berhasil ditambahkan.');
     }
 
@@ -61,8 +58,6 @@ class ProjectSectorController extends Controller
             'sort_order' => (int) ($validated['sort_order'] ?? 0),
             'is_active' => $request->boolean('is_active'),
         ]);
-
-        app(ProjectSectorLinks::class)->relinkAll();
 
         return redirect()->route('project-sectors.index')->with('success', 'Bidang proyek berhasil diperbarui.');
     }

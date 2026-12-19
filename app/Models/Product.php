@@ -51,12 +51,6 @@ class Product extends Model
         return $this->hasMany(ProductVariant::class);
     }
 
-    /** Bidang proyek (industri) produk, dari atribut "Project" (ProjectSectorLinks). */
-    public function projectSectors()
-    {
-        return $this->belongsToMany(ProjectSector::class);
-    }
-
     public function flashSaleItems()
     {
         return $this->hasManyThrough(FlashSaleItem::class, ProductVariant::class);

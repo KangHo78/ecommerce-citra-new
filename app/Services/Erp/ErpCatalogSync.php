@@ -11,7 +11,6 @@ use App\Models\ProductVariant;
 use App\Models\ProductVariantAttribute;
 use App\Models\TransactionDetail;
 use App\Models\Variant;
-use App\Services\ProjectSectorLinks;
 use App\Services\StorefrontCatalog;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -161,7 +160,6 @@ final class ErpCatalogSync
             }
             // Varian yang dihapus/dinonaktifkan di ERP: stok 0 supaya tidak bisa dibeli (riwayat transaksi tetap).
             ProductVariant::query()->where('product_id', $product->id)->whereNotIn('id', $keep ?: [0])->update(['stock' => 0]);
-            app(ProjectSectorLinks::class)->forProduct($product);
             // Belum ada harga sama sekali di ERP: tidak ditampilkan supaya tidak terjual Rp 0 (aktif lagi begitu berharga).
             if ($keep !== [] && (float) ProductVariant::query()->whereIn('id', $keep)->max('price') <= 0) {
                 $product->forceFill(['status' => 'inactive'])->save();

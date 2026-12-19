@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\StockTracking;
 use App\Models\Banner;
 use App\Models\Cart;
 use App\Models\CategoryDetail;
@@ -20,7 +21,6 @@ use App\Models\UserNotification;
 use App\Models\Wishlist;
 use App\Services\MembershipTierService;
 use App\Services\StorefrontCatalog;
-use App\Support\StockTracking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -89,12 +89,9 @@ class FrontendController extends Controller
         $projectSectors = ProjectSector::query()
             ->active()
             ->ordered()
-            ->withCount(['products' => fn ($q) => $q->storefrontVisible()])
             ->get()
             ->map(fn (ProjectSector $sector) => [
                 'name' => $sector->localizedName(),
-                // Ada produk = kartu membuka katalog bidang itu; belum ada = konsultasi WhatsApp seperti sebelumnya.
-                'url' => $sector->products_count > 0 ? route('frontend.kategori', ['sektor' => $sector->slug]) : null,
                 'icon' => array_key_exists($sector->icon, ProjectSector::ICONS) ? $sector->icon : 'ri-tools-line',
             ])
             ->values()
@@ -135,15 +132,11 @@ class FrontendController extends Controller
         $selectedParent = $selectedParentSlug !== ''
             ? $categoryTree->firstWhere('slug', $selectedParentSlug)
             : null;
-        $selectedSector = ($sectorSlug = (string) request()->query('sektor', '')) !== ''
-            ? ProjectSector::query()->active()->where('slug', $sectorSlug)->first()
-            : null;
         $selectedLabel = $selectedCategory?->name
             ?? $selectedParent?->name
-            ?? $selectedSector?->localizedName()
             ?? 'Semua Kategori';
 
-        $filters = StorefrontCatalog::filters(['parents' => $selectedParentSlug !== '' ? [$selectedParentSlug] : [], 'item' => $selectedCategorySlug, 'sector' => $selectedSector?->slug]);
+        $filters = StorefrontCatalog::filters(['parents' => $selectedParentSlug !== '' ? [$selectedParentSlug] : [], 'item' => $selectedCategorySlug]);
         $firstPage = $catalog->page($filters, 1, 12);
 
         return view('frontend.kategori', [
@@ -158,7 +151,6 @@ class FrontendController extends Controller
             'selectedParentSlug' => $selectedParentSlug,
             'selectedCategorySlug' => $selectedCategorySlug,
             'selectedParent' => $selectedParent,
-            'selectedSector' => $selectedSector ? ['slug' => $selectedSector->slug, 'name' => $selectedSector->localizedName()] : null,
         ]);
     }
 
