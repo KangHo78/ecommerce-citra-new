@@ -629,9 +629,9 @@ a, button, input { -webkit-tap-highlight-color: transparent; }
 .mobile-price-filter { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
 .mobile-price-filter label { display: grid; gap: .35rem; font-size: .7rem; font-weight: 750; }
 .mobile-filter-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
-.mobile-pagination { min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: 1rem; font-size: .72rem; }
-.mobile-pagination a { min-height: 44px; display: inline-flex; align-items: center; border-radius: 999px; padding: 0 .9rem; color: var(--mobile-brand); background: white; box-shadow: var(--mobile-shadow); font-weight: 800; text-decoration: none; }
-.mobile-pagination span { color: var(--mobile-muted); text-align: center; }
+.mobile-infinite-status { display: flex; flex-direction: column; align-items: center; gap: .6rem; margin-top: 1rem; padding-bottom: 1rem; font-size: .72rem; color: var(--mobile-muted); text-align: center; }
+.mobile-infinite-status .mobile-product-grid { width: 100%; }
+.mobile-infinite-sentinel { width: 100%; height: 1px; }
 
 /* ---------- Product detail ---------- */
 .mobile-product-detail { padding-bottom: 7rem; }

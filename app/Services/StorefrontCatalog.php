@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\ProductSearch;
 use App\Support\StockTracking;
 use App\Models\CategoryDetail;
 use App\Models\MainCategory;
@@ -85,8 +86,7 @@ class StorefrontCatalog
             $q->whereIn('products.category_detail_id', CategoryDetail::query()->where('slug', $f['item'])->select('id'));
         }
         if ($f['q'] !== '') {
-            $term = '%'.mb_strtolower($f['q']).'%';
-            $q->where(function (Builder $b) use ($term) {
+            ProductSearch::apply($q, $f['q'], function (Builder $b, string $term): void {
                 $b->whereRaw('LOWER(products.name) like ?', [$term])
                     ->orWhereRaw('LOWER(products.description) like ?', [$term])
                     ->orWhereHas('mainCategory', fn ($mq) => $mq->whereRaw('LOWER(name) like ?', [$term]))
@@ -116,7 +116,7 @@ class StorefrontCatalog
         if ($f['sort'] === 'relevance') {
             // Nama memuat kata cari didahulukan, lalu yang paling laku.
             $q->select('products.*')->leftJoinSub($this->soldAgg(), 'sold_agg', 'sold_agg.product_id', '=', 'products.id')
-                ->orderByRaw('case when LOWER(products.name) like ? then 0 else 1 end', ['%'.mb_strtolower($f['q']).'%'])
+                ->tap(fn (Builder $relevance) => ProductSearch::orderByRelevance($relevance, $f['q']))
                 ->orderByRaw('coalesce(sold_agg.value, 0) desc')->orderByDesc('products.id');
 
             return $q;

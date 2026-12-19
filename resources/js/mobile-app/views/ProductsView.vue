@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MobileCatalogState from '../components/MobileCatalogState.vue';
 import MobileProductCard from '../components/MobileProductCard.vue';
@@ -12,8 +12,17 @@ const router = useRouter();
 const products = ref([]);
 const meta = ref(null);
 const loading = ref(true);
+const loadingMore = ref(false);
 const error = ref('');
+const loadMoreError = ref('');
+const sentinel = ref(null);
 let controller;
+let observer;
+
+// Simpan daftar terakhir di memori agar saat kembali dari detail produk
+// item yang sudah dimuat (dan posisi scroll) tetap ada.
+let listCache = null;
+const hasMore = computed(() => Boolean(meta.value && meta.value.current_page < meta.value.last_page));
 
 const isCategory = computed(() => route.name === 'category-products');
 const title = computed(() => isCategory.value ? 'Produk kategori' : (route.query.q ? `Hasil “${route.query.q}”` : 'Semua Produk'));
@@ -24,27 +33,64 @@ const filters = ref({
     max_price: String(route.query.max_price || ''),
 });
 
-const load = async () => {
-    controller?.abort();
-    controller = new AbortController();
-    loading.value = true;
-    error.value = '';
+const buildParams = (page) => {
     const params = new URLSearchParams();
     if (route.query.q) params.set('q', String(route.query.q));
     if (route.params.slug) params.set('category', String(route.params.slug));
-    ['sort', 'in_stock', 'min_price', 'max_price', 'page'].forEach((key) => {
+    ['sort', 'in_stock', 'min_price', 'max_price'].forEach((key) => {
         if (route.query[key]) params.set(key, String(route.query[key]));
     });
+    if (page > 1) params.set('page', String(page));
+    return params;
+};
+
+const load = async () => {
+    controller?.abort();
+    controller = new AbortController();
+    error.value = '';
+    loadMoreError.value = '';
+    loadingMore.value = false;
+
+    if (listCache && listCache.key === route.fullPath) {
+        products.value = listCache.products;
+        meta.value = listCache.meta;
+        loading.value = false;
+        return;
+    }
+
+    loading.value = true;
+    products.value = [];
+    meta.value = null;
 
     try {
-        const response = await request(`/api/mobile/v1/products?${params.toString()}`, { signal: controller.signal });
+        const response = await request(`/api/mobile/v1/products?${buildParams(1).toString()}`, { signal: controller.signal });
         products.value = response.data || [];
         meta.value = response.meta || null;
-        if (route.query.q) trackMobileEvent('search_results_viewed', { result_count: products.value.length }, route.name);
+        listCache = { key: route.fullPath, products: products.value, meta: meta.value };
+        if (route.query.q) trackMobileEvent('search_results_viewed', { result_count: meta.value?.total ?? products.value.length }, route.name);
     } catch (exception) {
         if (exception.name !== 'AbortError') error.value = exception.message || 'Produk belum dapat dimuat.';
     } finally {
         loading.value = false;
+    }
+};
+
+const loadMore = async () => {
+    if (loading.value || loadingMore.value || !hasMore.value) return;
+    loadingMore.value = true;
+    loadMoreError.value = '';
+    const signal = controller?.signal;
+
+    try {
+        const response = await request(`/api/mobile/v1/products?${buildParams(meta.value.current_page + 1).toString()}`, { signal });
+        const seen = new Set(products.value.map((product) => product.id));
+        products.value = [...products.value, ...(response.data || []).filter((product) => !seen.has(product.id))];
+        meta.value = response.meta || meta.value;
+        listCache = { key: route.fullPath, products: products.value, meta: meta.value };
+    } catch (exception) {
+        if (exception.name !== 'AbortError') loadMoreError.value = exception.message || 'Produk berikutnya gagal dimuat.';
+    } finally {
+        loadingMore.value = false;
     }
 };
 
@@ -65,10 +111,20 @@ const resetFilters = () => {
     router.replace({ query: route.query.q ? { q: route.query.q } : {} });
 };
 
-const pageLink = (page) => ({
-    name: route.name,
-    params: route.params,
-    query: { ...route.query, page },
+onMounted(() => {
+    if (!('IntersectionObserver' in window)) return;
+    observer = new IntersectionObserver((entries) => {
+        if (entries.some((entry) => entry.isIntersecting) && !loadMoreError.value) loadMore();
+    }, { rootMargin: '600px 0px' });
+    watch(sentinel, (element, previous) => {
+        if (previous) observer.unobserve(previous);
+        if (element) observer.observe(element);
+    }, { immediate: true });
+});
+
+onBeforeUnmount(() => {
+    observer?.disconnect();
+    controller?.abort();
 });
 
 watch(() => route.fullPath, () => {
@@ -96,10 +152,10 @@ watch(() => route.fullPath, () => {
                     <select v-model="filters.sort">
                         <option value="newest">Terbaru</option>
                         <option value="best_selling">Terlaris</option>
-                        <option value="price_asc">Harga terendah</option>
-                        <option value="price_desc">Harga tertinggi</option>
                         <option value="name_asc">Nama A–Z</option>
                         <option value="name_desc">Nama Z–A</option>
+                        <option value="size_asc">Ukuran terkecil</option>
+                        <option value="size_desc">Ukuran terbesar</option>
                     </select>
                 </label>
                 <div class="mobile-price-filter">
@@ -123,10 +179,22 @@ watch(() => route.fullPath, () => {
             <MobileProductCard v-for="product in products" :key="product.id" :product="product" />
         </div>
 
-        <nav v-if="meta && meta.last_page > 1" class="mobile-pagination" aria-label="Halaman produk">
-            <RouterLink v-if="meta.current_page > 1" :to="pageLink(meta.current_page - 1)">← Sebelumnya</RouterLink>
-            <span>Halaman {{ meta.current_page }} dari {{ meta.last_page }}</span>
-            <RouterLink v-if="meta.current_page < meta.last_page" :to="pageLink(meta.current_page + 1)">Berikutnya →</RouterLink>
-        </nav>
+        <div v-if="!loading && !error && products.length" class="mobile-infinite-status" aria-live="polite">
+            <template v-if="hasMore">
+                <div v-if="loadingMore" class="mobile-product-grid" aria-label="Memuat produk berikutnya" aria-busy="true">
+                    <div v-for="item in 2" :key="item" class="mobile-product-skeleton"></div>
+                </div>
+                <template v-else-if="loadMoreError">
+                    <p>{{ loadMoreError }}</p>
+                    <button type="button" class="mobile-secondary-button" @click="loadMore">Coba lagi</button>
+                </template>
+                <template v-else>
+                    <!-- Dipasang ulang setiap selesai memuat agar observer memicu halaman berikutnya bila masih terlihat. -->
+                    <div ref="sentinel" class="mobile-infinite-sentinel" aria-hidden="true"></div>
+                    <button type="button" class="mobile-secondary-button" @click="loadMore">Muat lebih banyak</button>
+                </template>
+            </template>
+            <p v-else-if="meta && meta.last_page > 1">Semua {{ meta.total }} produk sudah ditampilkan</p>
+        </div>
     </section>
 </template>
