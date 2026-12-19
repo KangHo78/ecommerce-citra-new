@@ -2,6 +2,7 @@ import { createApp } from 'vue';
 import { createPinia } from 'pinia';
 import App from './App.vue';
 import { createMobileRouter } from './router';
+import { installAppUpdateCheck } from './services/appUpdate';
 import { installClientObservability } from './services/observability';
 import { registerMobileServiceWorker } from './services/pwa';
 import { configureTelemetry, trackMobileEvent } from './services/telemetry';
@@ -35,6 +36,8 @@ if (root) {
 
     configureTelemetry({ apiBase: config.apiBase, version: config.appVersion, enabled: config.analyticsEnabled });
     installClientObservability({ router, version: config.appVersion });
+    // Build baru di server → otomatis dimuat ulang, user tidak perlu clear cache.
+    installAppUpdateCheck(router, import.meta.url);
     trackMobileEvent('app_opened', { online: navigator.onLine });
     app.mount(root);
 

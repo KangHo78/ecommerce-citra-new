@@ -1,0 +1,3965 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "ERP API",
+    "version": "1.0.0",
+    "description": "API v1 untuk integrasi. Kirim kunci API di header `Authorization: Bearer <kunci>`. Angka uang/qty berupa teks desimal, waktu ISO 8601."
+  },
+  "servers": [
+    {
+      "url": "https://erp.boq.co.id"
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "oauth2": {
+        "type": "oauth2",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://erp.boq.co.id/oauth/authorize",
+            "tokenUrl": "https://erp.boq.co.id/api/oauth/token",
+            "refreshUrl": "https://erp.boq.co.id/api/oauth/token",
+            "scopes": {
+              "products.read": "Lihat barang",
+              "customers.read": "Lihat pelanggan",
+              "customers.write": "Tambah/ubah pelanggan",
+              "stock.read": "Lihat stok",
+              "sales_orders.read": "Lihat sales order",
+              "sales_orders.write": "Buat/konfirmasi/batalkan sales order",
+              "spec_templates.read": "Lihat template spesifikasi barang custom",
+              "sales_summary.read": "Lihat ringkasan penjualan per pelanggan/mitra",
+              "sales_invoices.read": "Lihat invoice penjualan",
+              "payments.write": "Catat pembayaran pesanan",
+              "refunds.write": "Catat refund pesanan",
+              "sales_quotations.read": "Lihat penawaran",
+              "proformas.read": "Lihat proforma invoice",
+              "sales_returns.read": "Lihat retur penjualan",
+              "sales_returns.write": "Ajukan retur penjualan",
+              "configurator.read": "Lihat konfigurator produk dan hitung harga",
+              "configurator.submit": "Kirim pengajuan konfigurator (lead + peluang)",
+              "transport_orders.read": "Lihat order angkut",
+              "transport_orders.write": "Minta/batalkan order angkut"
+            }
+          }
+        }
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/products": {
+      "get": {
+        "summary": "Daftar barang beserta kategori, foto, atribut, varian, satuan, harga dasar, harga per level, dan harga bertingkat. updated_since ikut perubahan varian, harga, foto, dan atribut.",
+        "tags": [
+          "Barang"
+        ],
+        "description": "Cakupan: `products.read` (Lihat barang).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari kode, nama, atau SKU",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Kode barang persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "description": "SKU varian persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "description": "Kategori beserta turunannya",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "1 = hanya aktif, 0 = hanya nonaktif",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Baris per halaman (maks. 100, bawaan 50)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 12,
+                      "code": "BRG-00012",
+                      "name": "Baut hex M10",
+                      "type": "single",
+                      "category_id": 4,
+                      "category": "Baut > Baut hex",
+                      "base_unit": "PCS",
+                      "active": true,
+                      "vat_exempt": false,
+                      "weight": "0.0120",
+                      "carton_qty": "550.0000",
+                      "description": null,
+                      "units": [
+                        {
+                          "code": "PCS",
+                          "factor": "1.0000"
+                        },
+                        {
+                          "code": "DUS",
+                          "factor": "550.0000"
+                        }
+                      ],
+                      "attributes": [
+                        {
+                          "id": 1,
+                          "name": "Material",
+                          "unit": null,
+                          "value": "Stainless 304"
+                        }
+                      ],
+                      "images": [
+                        {
+                          "id": 7,
+                          "variant_id": null,
+                          "position": 0,
+                          "url": "https://erp.example.com/api/v1/product-images/7/large?v=1763260800",
+                          "thumb_url": "https://erp.example.com/api/v1/product-images/7/thumb?v=1763260800"
+                        }
+                      ],
+                      "variants": [
+                        {
+                          "id": 31,
+                          "sku": "BRG-00012",
+                          "name": null,
+                          "options": [],
+                          "base_price": "1500.00",
+                          "weight": null,
+                          "barcodes": [
+                            "2000000000312"
+                          ],
+                          "active": true,
+                          "attributes": [
+                            {
+                              "id": 2,
+                              "name": "Panjang",
+                              "unit": "mm",
+                              "value": "25"
+                            }
+                          ],
+                          "prices": [
+                            {
+                              "price_level_id": 2,
+                              "price_level": "Grosir",
+                              "unit": "DUS",
+                              "price": "780000.00"
+                            }
+                          ],
+                          "tiers": [
+                            {
+                              "price_level_id": null,
+                              "price_level": null,
+                              "unit": "PCS",
+                              "min_qty": "1000.0000",
+                              "price": "1400.00",
+                              "starts_on": null,
+                              "ends_on": null
+                            }
+                          ]
+                        }
+                      ],
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/products/{id}": {
+      "get": {
+        "summary": "Satu barang (bentuk sama dengan daftar).",
+        "tags": [
+          "Barang"
+        ],
+        "description": "Cakupan: `products.read` (Lihat barang).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 12,
+                    "code": "BRG-00012",
+                    "name": "Baut hex M10"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "summary": "Kategori barang (datar + parent_id; path = jalur Induk > Anak).",
+        "tags": [
+          "Barang"
+        ],
+        "description": "Cakupan: `products.read` (Lihat barang).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "1 = hanya aktif",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 4,
+                      "parent_id": 3,
+                      "name": "Baut hex",
+                      "path": "Baut > Baut hex",
+                      "active": true,
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/price-levels": {
+      "get": {
+        "summary": "Level harga (dipakai prices/tiers barang dan price_level pelanggan).",
+        "tags": [
+          "Barang"
+        ],
+        "description": "Cakupan: `products.read` (Lihat barang).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 2,
+                      "name": "Grosir",
+                      "position": 2,
+                      "active": true,
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/product-images/{id}/{size}": {
+      "get": {
+        "summary": "Unduh foto barang (size = large atau thumb, WebP). Alamatnya ada di images barang; simpan di sistem Anda, unduh ulang bila ?v= berubah.",
+        "tags": [
+          "Barang"
+        ],
+        "description": "Cakupan: `products.read` (Lihat barang).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": []
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/customers": {
+      "get": {
+        "summary": "Daftar pelanggan.",
+        "tags": [
+          "Pelanggan"
+        ],
+        "description": "Cakupan: `customers.read` (Lihat pelanggan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Cari kode atau nama",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Kode pelanggan persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "active",
+            "in": "query",
+            "required": false,
+            "description": "1 = hanya aktif, 0 = hanya nonaktif",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "name": "Toko Maju",
+                      "contact_name": "Budi",
+                      "phone": "0811",
+                      "email": null,
+                      "address": "Jl. Mawar 2",
+                      "city": "Kota Surabaya",
+                      "tax_id": null,
+                      "payment_terms": 30,
+                      "credit_limit": "50000000.00",
+                      "price_level": "Grosir",
+                      "active": true,
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/customers/{id}": {
+      "get": {
+        "summary": "Satu pelanggan.",
+        "tags": [
+          "Pelanggan"
+        ],
+        "description": "Cakupan: `customers.read` (Lihat pelanggan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 5,
+                    "code": "PLG-00005",
+                    "name": "Toko Maju"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/stock": {
+      "get": {
+        "summary": "Saldo stok per varian × gudang (satuan dasar), hanya gudang di cabang pengguna integrasi; units = tersedia per satuan jual (satuan utuh, dibulatkan ke bawah).",
+        "tags": [
+          "Stok"
+        ],
+        "description": "Cakupan: `stock.read` (Lihat stok).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "description": "SKU varian persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "description": "Id gudang",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouse_code",
+            "in": "query",
+            "required": false,
+            "description": "Kode gudang",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "available_only",
+            "in": "query",
+            "required": false,
+            "description": "1 = hanya saldo yang tersedia > 0",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya saldo yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "variant_id": 31,
+                      "sku": "BRG-00012",
+                      "product": "Baut hex M10",
+                      "variant": null,
+                      "unit": "PCS",
+                      "warehouse": {
+                        "id": 1,
+                        "code": "GD-PST",
+                        "name": "Gudang Pusat"
+                      },
+                      "on_hand": "12000.0000",
+                      "reserved": "1100.0000",
+                      "available": "10900.0000",
+                      "units": [
+                        {
+                          "code": "PCS",
+                          "factor": "1.0000",
+                          "available": "10900.0000"
+                        },
+                        {
+                          "code": "DUS",
+                          "factor": "100.0000",
+                          "available": "109"
+                        }
+                      ],
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/stock/bundles": {
+      "get": {
+        "summary": "Ketersediaan barang paket per gudang: paket tidak punya saldo sendiri, dihitung dari komponen versi terakhir (jumlah paket utuh yang bisa dibentuk). Webhook stock.changed ikut menyebut paket yang komponennya berubah.",
+        "tags": [
+          "Stok"
+        ],
+        "description": "Cakupan: `stock.read` (Lihat stok).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sku",
+            "in": "query",
+            "required": false,
+            "description": "SKU paket persis",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouse_id",
+            "in": "query",
+            "required": false,
+            "description": "Id gudang",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "warehouse_code",
+            "in": "query",
+            "required": false,
+            "description": "Kode gudang",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "variant_id": 40,
+                      "sku": "PKT-BAUT",
+                      "product": "Paket baut M8 isi 10",
+                      "variant": null,
+                      "unit": "PKT",
+                      "warehouses": [
+                        {
+                          "id": 1,
+                          "code": "GD-PST",
+                          "name": "Gudang Pusat",
+                          "on_hand": "120.0000",
+                          "reserved": "10.0000",
+                          "available": "110.0000"
+                        }
+                      ],
+                      "updated_at": "2026-11-16T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders": {
+      "get": {
+        "summary": "Daftar SO beserta baris, pengiriman (kurir, resi, diterima), invoice (sisa piutang), dan pembayaran DP.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.read` (Lihat sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "external_ref",
+            "in": "query",
+            "required": false,
+            "description": "Nomor pesanan di sistem Anda",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partner_ref",
+            "in": "query",
+            "required": false,
+            "description": "Kode mitra yang membuat SO",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "draft, pending, confirmed, partial, done, cancelled (pisahkan koma)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Id pelanggan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor SO",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 81,
+                      "code": "SO-2611-0012",
+                      "status": "confirmed",
+                      "backorder": false,
+                      "external_ref": "ORD-778812",
+                      "partner_ref": null,
+                      "date": "2026-11-17",
+                      "ship_date": null,
+                      "payment_terms": 0,
+                      "tax_mode": "inclusive",
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": "USR-1209",
+                        "name": "Budi Santoso"
+                      },
+                      "warehouse": {
+                        "id": 1,
+                        "code": "GD-PST"
+                      },
+                      "subtotal": "150000.00",
+                      "discount_amount": "0.00",
+                      "tax_amount": "16216.00",
+                      "total": "165000.00",
+                      "lines": [
+                        {
+                          "id": 301,
+                          "kind": "item",
+                          "sku": "BT-M8",
+                          "description": null,
+                          "account_code": null,
+                          "unit": "PCS",
+                          "qty": "100.0000",
+                          "factor": "1.0000",
+                          "price": "1500.00",
+                          "discount_percent": "0.0000",
+                          "amount": "150000.00",
+                          "base_qty": "100.0000",
+                          "delivered_base_qty": "0.0000",
+                          "invoiced_base_qty": "0.0000"
+                        },
+                        {
+                          "id": 302,
+                          "kind": "service",
+                          "sku": null,
+                          "description": "Ongkos kirim JNE REG",
+                          "account_code": "4104",
+                          "unit": null,
+                          "qty": "1.0000",
+                          "factor": "1.0000",
+                          "price": "15000.00",
+                          "discount_percent": "0.0000",
+                          "amount": "15000.00",
+                          "base_qty": "1.0000",
+                          "delivered_base_qty": "0.0000",
+                          "invoiced_base_qty": "0.0000"
+                        }
+                      ],
+                      "deliveries": [
+                        {
+                          "id": 44,
+                          "code": "SJ-2611-0009",
+                          "date": "2026-11-18",
+                          "status": "posted",
+                          "courier": "JNE",
+                          "tracking_no": "JNE0012345",
+                          "received_at": null
+                        }
+                      ],
+                      "invoices": [],
+                      "payments": [
+                        {
+                          "id": 12,
+                          "code": "UMJ-2611-0003",
+                          "date": "2026-11-17",
+                          "status": "posted",
+                          "total": "165000.00",
+                          "reference": "MID-998877"
+                        }
+                      ],
+                      "updated_at": "2026-11-17T10:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      },
+      "post": {
+        "summary": "Buat SO (draf, atau langsung dikonfirmasi dengan confirm = true: stok dipesan; stok kurang = 422 tanpa SO tertinggal). external_ref sama dengan SO yang belum dibatalkan = 409. Kirim header Idempotency-Key supaya kirim ulang aman.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.write` (Buat/konfirmasi/batalkan sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 81,
+                    "code": "SO-2611-0012",
+                    "status": "confirmed",
+                    "backorder": false,
+                    "external_ref": "ORD-778812",
+                    "partner_ref": null,
+                    "date": "2026-11-17",
+                    "ship_date": null,
+                    "payment_terms": 0,
+                    "tax_mode": "inclusive",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "Budi Santoso"
+                    },
+                    "warehouse": {
+                      "id": 1,
+                      "code": "GD-PST"
+                    },
+                    "subtotal": "150000.00",
+                    "discount_amount": "0.00",
+                    "tax_amount": "16216.00",
+                    "total": "165000.00",
+                    "lines": [
+                      {
+                        "id": 301,
+                        "kind": "item",
+                        "sku": "BT-M8",
+                        "description": null,
+                        "account_code": null,
+                        "unit": "PCS",
+                        "qty": "100.0000",
+                        "factor": "1.0000",
+                        "price": "1500.00",
+                        "discount_percent": "0.0000",
+                        "amount": "150000.00",
+                        "base_qty": "100.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      },
+                      {
+                        "id": 302,
+                        "kind": "service",
+                        "sku": null,
+                        "description": "Ongkos kirim JNE REG",
+                        "account_code": "4104",
+                        "unit": null,
+                        "qty": "1.0000",
+                        "factor": "1.0000",
+                        "price": "15000.00",
+                        "discount_percent": "0.0000",
+                        "amount": "15000.00",
+                        "base_qty": "1.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      }
+                    ],
+                    "deliveries": [
+                      {
+                        "id": 44,
+                        "code": "SJ-2611-0009",
+                        "date": "2026-11-18",
+                        "status": "posted",
+                        "courier": "JNE",
+                        "tracking_no": "JNE0012345",
+                        "received_at": null
+                      }
+                    ],
+                    "invoices": [],
+                    "payments": [
+                      {
+                        "id": 12,
+                        "code": "UMJ-2611-0003",
+                        "date": "2026-11-17",
+                        "status": "posted",
+                        "total": "165000.00",
+                        "reference": "MID-998877"
+                      }
+                    ],
+                    "updated_at": "2026-11-17T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "customer_id | customer_code | customer_external_ref: Pelanggan (salah satu)\nwarehouse_id | warehouse_code: Gudang (kosong = gudang bawaan)\nexternal_ref: Nomor pesanan di sistem Anda\npartner_ref: Kode mitra/aplikasi luar pembuat SO (untuk performa per mitra)\ndate: YYYY-MM-DD (kosong = hari ini)\npayment_terms: Termin hari (kosong = termin pelanggan)\ntax_mode: inclusive, exclusive, none (kosong = bawaan pelanggan/perusahaan)\nrecipient_name, recipient_phone, ship_address: Penerima dan alamat kirim\nfulfillment: delivery (bawaan) atau pickup = pembeli mengambil sendiri di warehouse_code (gudang bertanda Ambil sendiri, lihat GET /api/v1/pickup-locations); ship_address diabaikan\ncourier, courier_service: Ekspedisi pilihan pembeli (nama atau kode, mis. J&T Express; belum ada = dibuat otomatis) dan layanannya (mis. EZ); menjadi ekspedisi surat jalan\ndiscount_amount: Diskon nota\nlines[]: sku, unit (kode, kosong = satuan dasar), qty, price (kosong = harga ERP level pelanggan), discount_percent, warehouse_code\nservices[]: account_code (akun pendapatan), description, qty, price, discount_percent, vat_exempt (mis. ongkos kirim)\ncustom_items[]: Barang custom/ODM: category_id, spec (kunci → nilai sesuai GET /api/v1/spec-templates), name (kosong = otomatis), unit (kode), qty, price (kosong = Perlu harga, diisi staf), notes, attachment_path + attachment_name (dari POST /api/v1/custom-items/files). SO berisi barang custom selalu draf.\nconfirm: true = langsung dikonfirmasi\nbackorder: true = tetap dikonfirmasi walau stok kurang (tanpa memesan stok)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{id}": {
+      "get": {
+        "summary": "Satu SO (bentuk sama dengan daftar).",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.read` (Lihat sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 81,
+                    "code": "SO-2611-0012",
+                    "status": "confirmed",
+                    "backorder": false,
+                    "external_ref": "ORD-778812",
+                    "partner_ref": null,
+                    "date": "2026-11-17",
+                    "ship_date": null,
+                    "payment_terms": 0,
+                    "tax_mode": "inclusive",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "Budi Santoso"
+                    },
+                    "warehouse": {
+                      "id": 1,
+                      "code": "GD-PST"
+                    },
+                    "subtotal": "150000.00",
+                    "discount_amount": "0.00",
+                    "tax_amount": "16216.00",
+                    "total": "165000.00",
+                    "lines": [
+                      {
+                        "id": 301,
+                        "kind": "item",
+                        "sku": "BT-M8",
+                        "description": null,
+                        "account_code": null,
+                        "unit": "PCS",
+                        "qty": "100.0000",
+                        "factor": "1.0000",
+                        "price": "1500.00",
+                        "discount_percent": "0.0000",
+                        "amount": "150000.00",
+                        "base_qty": "100.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      },
+                      {
+                        "id": 302,
+                        "kind": "service",
+                        "sku": null,
+                        "description": "Ongkos kirim JNE REG",
+                        "account_code": "4104",
+                        "unit": null,
+                        "qty": "1.0000",
+                        "factor": "1.0000",
+                        "price": "15000.00",
+                        "discount_percent": "0.0000",
+                        "amount": "15000.00",
+                        "base_qty": "1.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      }
+                    ],
+                    "deliveries": [
+                      {
+                        "id": 44,
+                        "code": "SJ-2611-0009",
+                        "date": "2026-11-18",
+                        "status": "posted",
+                        "courier": "JNE",
+                        "tracking_no": "JNE0012345",
+                        "received_at": null
+                      }
+                    ],
+                    "invoices": [],
+                    "payments": [
+                      {
+                        "id": 12,
+                        "code": "UMJ-2611-0003",
+                        "date": "2026-11-17",
+                        "status": "posted",
+                        "total": "165000.00",
+                        "reference": "MID-998877"
+                      }
+                    ],
+                    "updated_at": "2026-11-17T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-deliveries/{id}/pdf": {
+      "get": {
+        "summary": "PDF surat jalan (tanpa harga, dengan QR bukti terima bila aktif). Butuh izin lihat pengiriman pengguna kunci. ?download=1 = sebagai lampiran.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.read` (Lihat sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/pickup-locations": {
+      "get": {
+        "summary": "Gudang yang melayani ambil sendiri (pilihan Pickup di checkout): kode, nama, cabang, alamat, kota, telepon cabang, jam buka. Kirim kodenya sebagai warehouse_code dengan fulfillment = pickup.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.write` (Buat/konfirmasi/batalkan sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "code": "GD-001",
+                      "name": "Toko Surabaya",
+                      "branch": "Pusat",
+                      "address": "Jl. Kenjeran 12",
+                      "city": "Kota Surabaya",
+                      "phone": "031-555123",
+                      "hours": "Senin–Sabtu 08.00–16.00"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/custom-items/files": {
+      "post": {
+        "summary": "Unggah lampiran barang custom (desain/merek; gambar atau PDF ≤ 10 MB, multipart file). Hasil attachment_path dipakai di custom_items.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.write` (Buat/konfirmasi/batalkan sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "attachment_path": "tenants/1/custom-items/upload/…webp",
+                    "attachment_name": "logo-mitra.png"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{id}/confirm": {
+      "post": {
+        "summary": "Konfirmasi SO draf (stok dipesan). Body opsional: backorder.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.write` (Buat/konfirmasi/batalkan sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 81,
+                    "code": "SO-2611-0012",
+                    "status": "confirmed",
+                    "backorder": false,
+                    "external_ref": "ORD-778812",
+                    "partner_ref": null,
+                    "date": "2026-11-17",
+                    "ship_date": null,
+                    "payment_terms": 0,
+                    "tax_mode": "inclusive",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "Budi Santoso"
+                    },
+                    "warehouse": {
+                      "id": 1,
+                      "code": "GD-PST"
+                    },
+                    "subtotal": "150000.00",
+                    "discount_amount": "0.00",
+                    "tax_amount": "16216.00",
+                    "total": "165000.00",
+                    "lines": [
+                      {
+                        "id": 301,
+                        "kind": "item",
+                        "sku": "BT-M8",
+                        "description": null,
+                        "account_code": null,
+                        "unit": "PCS",
+                        "qty": "100.0000",
+                        "factor": "1.0000",
+                        "price": "1500.00",
+                        "discount_percent": "0.0000",
+                        "amount": "150000.00",
+                        "base_qty": "100.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      },
+                      {
+                        "id": 302,
+                        "kind": "service",
+                        "sku": null,
+                        "description": "Ongkos kirim JNE REG",
+                        "account_code": "4104",
+                        "unit": null,
+                        "qty": "1.0000",
+                        "factor": "1.0000",
+                        "price": "15000.00",
+                        "discount_percent": "0.0000",
+                        "amount": "15000.00",
+                        "base_qty": "1.0000",
+                        "delivered_base_qty": "0.0000",
+                        "invoiced_base_qty": "0.0000"
+                      }
+                    ],
+                    "deliveries": [
+                      {
+                        "id": 44,
+                        "code": "SJ-2611-0009",
+                        "date": "2026-11-18",
+                        "status": "posted",
+                        "courier": "JNE",
+                        "tracking_no": "JNE0012345",
+                        "received_at": null
+                      }
+                    ],
+                    "invoices": [],
+                    "payments": [
+                      {
+                        "id": 12,
+                        "code": "UMJ-2611-0003",
+                        "date": "2026-11-17",
+                        "status": "posted",
+                        "total": "165000.00",
+                        "reference": "MID-998877"
+                      }
+                    ],
+                    "updated_at": "2026-11-17T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{id}/cancel": {
+      "post": {
+        "summary": "Batalkan SO yang belum dikirim (stok yang dipesan dilepas). Body opsional: reason.",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `sales_orders.write` (Buat/konfirmasi/batalkan sales order).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 81,
+                    "status": "cancelled"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/spec-templates": {
+      "get": {
+        "summary": "Template spesifikasi per kategori untuk form pesanan barang custom/ODM (isian, jenis number/choice/text, satuan, pilihan, wajib).",
+        "tags": [
+          "Sales order"
+        ],
+        "description": "Cakupan: `spec_templates.read` (Lihat template spesifikasi barang custom).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "category_id",
+            "in": "query",
+            "required": false,
+            "description": "Hanya kategori ini",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 3,
+                      "name": "Pupuk custom",
+                      "category": {
+                        "id": 12,
+                        "name": "Pupuk NPK"
+                      },
+                      "fields": [
+                        {
+                          "key": "formula",
+                          "label": "Formula",
+                          "kind": "text",
+                          "unit": null,
+                          "options": [],
+                          "required": true
+                        },
+                        {
+                          "key": "kemasan",
+                          "label": "Kemasan",
+                          "kind": "choice",
+                          "unit": null,
+                          "options": [
+                            "Sak 25 kg",
+                            "Sak 50 kg"
+                          ],
+                          "required": true
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales/summary": {
+      "get": {
+        "summary": "Ringkasan penjualan satu pelanggan (customer_id) atau satu mitra (partner_ref): omzet bersih (DPP, sama dengan Laporan penjualan ERP), per bulan, jumlah SO, dan sisa piutang hari ini. Tanpa HPP/margin. Rentang maks. 2 tahun.",
+        "tags": [
+          "Invoice"
+        ],
+        "description": "Cakupan: `sales_summary.read` (Lihat ringkasan penjualan per pelanggan/mitra).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM-DD (wajib)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM-DD (wajib)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Pelanggan (salah satu dengan partner_ref)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partner_ref",
+            "in": "query",
+            "required": false,
+            "description": "Kode mitra pembuat SO",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "from": "2026-01-01",
+                    "to": "2026-12-31",
+                    "customer_id": null,
+                    "partner_ref": "SLS-01",
+                    "sales": {
+                      "sales": "12500000.00",
+                      "returns": "250000.00",
+                      "net": "12250000.00",
+                      "invoices": 14
+                    },
+                    "months": [
+                      {
+                        "month": "2026-11",
+                        "net": "3100000.00",
+                        "invoices": 4
+                      }
+                    ],
+                    "orders": {
+                      "created": 16,
+                      "confirmed": 15,
+                      "value": "13800000.00"
+                    },
+                    "receivable": {
+                      "outstanding": "2200000.00",
+                      "overdue": "0.00",
+                      "invoices": 2,
+                      "as_of": "2026-12-08"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices": {
+      "get": {
+        "summary": "Daftar invoice beserta DP yang dipotong dan sisa piutang.",
+        "tags": [
+          "Invoice"
+        ],
+        "description": "Cakupan: `sales_invoices.read` (Lihat invoice penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "draft, posted, cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Id pelanggan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sales_order_id",
+            "in": "query",
+            "required": false,
+            "description": "Invoice untuk SO ini",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partner_ref",
+            "in": "query",
+            "required": false,
+            "description": "Invoice dari SO bertanda mitra ini",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor invoice",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 30,
+                      "code": "FJ-2611-0004",
+                      "status": "posted",
+                      "date": "2026-11-18",
+                      "due_date": "2026-11-18",
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": "USR-1209",
+                        "name": "Budi Santoso"
+                      },
+                      "sales_order_ids": [
+                        81
+                      ],
+                      "total": "165000.00",
+                      "advance_amount": "165000.00",
+                      "receivable": {
+                        "amount": "0.00",
+                        "paid": "0.00",
+                        "returned": "0.00",
+                        "remaining": "0.00",
+                        "status": "paid"
+                      },
+                      "lines": [],
+                      "updated_at": "2026-11-18T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{id}": {
+      "get": {
+        "summary": "Satu invoice (tax_invoice = nomor faktur pajak keluaran bila sudah diisi keuangan).",
+        "tags": [
+          "Invoice"
+        ],
+        "description": "Cakupan: `sales_invoices.read` (Lihat invoice penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 30,
+                    "code": "FJ-2611-0004",
+                    "tax_invoice": {
+                      "no": "04002600123456789",
+                      "file_url": "/api/v1/sales-invoices/30/tax-invoice"
+                    },
+                    "pdf_url": "/api/v1/sales-invoices/30/pdf"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{id}/pdf": {
+      "get": {
+        "summary": "PDF invoice (A4, kop perusahaan; sama dengan Unduh PDF di ERP). ?download=1 = sebagai lampiran. Invoice dibatalkan = 422.",
+        "tags": [
+          "Invoice"
+        ],
+        "description": "Cakupan: `sales_invoices.read` (Lihat invoice penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-invoices/{id}/tax-invoice": {
+      "get": {
+        "summary": "File faktur pajak keluaran (PDF/gambar) yang diunggah keuangan; 404 bila belum ada.",
+        "tags": [
+          "Invoice"
+        ],
+        "description": "Cakupan: `sales_invoices.read` (Lihat invoice penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{id}/payments": {
+      "post": {
+        "summary": "Catat uang yang sudah diterima (payment gateway/transfer) sebagai DP atas SO. Pengguna kunci berizin posting DP = langsung diposting ke kas/bank; selain itu menunggu verifikasi keuangan. Invoice memotong DP ini otomatis. reference sama untuk SO yang sama = jawaban yang sama (tanpa DP dobel).",
+        "tags": [
+          "Pembayaran"
+        ],
+        "description": "Cakupan: `payments.write` (Catat pembayaran pesanan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 12,
+                    "code": "UMJ-2611-0003",
+                    "sales_order_id": 81,
+                    "date": "2026-11-17",
+                    "status": "posted",
+                    "amount": "165000.00",
+                    "total": "165000.00",
+                    "reference": "MID-998877",
+                    "updated_at": "2026-11-17T10:05:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "amount: Uang yang diterima (termasuk PPN)\naccount_code: Kode akun kas/bank penerima (mis. rekening penampung payment gateway)\nreference: Nomor transaksi pembayaran (wajib)\ndate: YYYY-MM-DD (kosong = hari ini)\nnotes: Catatan\nproof: Bukti transfer (opsional, kirim sebagai multipart/form-data): PDF atau gambar ≤ 10 MB; tampil di DP untuk verifikasi keuangan"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-orders/{id}/refunds": {
+      "post": {
+        "summary": "Catat uang yang sudah dikembalikan ke pembeli (refund payment gateway/transfer balik) sebagai pengembalian DP SO: dibagi ke DP SO yang masih bersisa (terlama dulu), jurnal kas/bank keluar. Paling banyak sisa pembayaran yang belum dipotong invoice. Pesanan yang sudah ditagih: pakai retur penjualan. reference sama = jawaban yang sama (tanpa refund dobel).",
+        "tags": [
+          "Pembayaran"
+        ],
+        "description": "Cakupan: `refunds.write` (Catat refund pesanan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "sales_order_id": 81,
+                    "reference": "RF-5521",
+                    "amount": "165000.00",
+                    "date": "2026-11-18",
+                    "payments": [
+                      {
+                        "payment_id": 12,
+                        "payment_code": "UMJ-2611-0003",
+                        "amount": "165000.00"
+                      }
+                    ],
+                    "updated_at": "2026-11-18T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "amount: Uang yang dikembalikan (termasuk PPN)\naccount_code: Kode akun kas/bank pembayar refund\nreference: Nomor refund (wajib)\ndate: YYYY-MM-DD (kosong = hari ini)\nnotes: Catatan"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-quotations": {
+      "get": {
+        "summary": "Penawaran yang sudah dikirim ke pelanggan (status sent, accepted, rejected, expired); draf dan menunggu persetujuan tidak tampil.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `sales_quotations.read` (Lihat penawaran).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Id pelanggan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_external_ref",
+            "in": "query",
+            "required": false,
+            "description": "Id pembeli di sistem Anda",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor dokumen",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 15,
+                      "code": "QT-2611-0007",
+                      "date": "2026-11-12",
+                      "valid_until": "2026-11-26",
+                      "status": "sent",
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": "USR-1209",
+                        "name": "PT Maju"
+                      },
+                      "tax_mode": "exclusive",
+                      "dp_percent": "30.00",
+                      "subtotal": "15000000.00",
+                      "discount_amount": "0.00",
+                      "tax_amount": "1650000.00",
+                      "total": "16650000.00",
+                      "lines": [
+                        {
+                          "kind": "item",
+                          "sku": "BT-M8",
+                          "description": null,
+                          "unit": "DUS",
+                          "qty": "100.0000",
+                          "price": "150000.00",
+                          "discount_percent": "0.0000",
+                          "amount": "15000000.00"
+                        }
+                      ],
+                      "pdf_url": "/api/v1/sales-quotations/15/pdf",
+                      "updated_at": "2026-11-12T10:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-quotations/{id}": {
+      "get": {
+        "summary": "Satu penawaran.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `sales_quotations.read` (Lihat penawaran).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 15,
+                    "code": "QT-2611-0007",
+                    "date": "2026-11-12",
+                    "valid_until": "2026-11-26",
+                    "status": "sent",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "PT Maju"
+                    },
+                    "tax_mode": "exclusive",
+                    "dp_percent": "30.00",
+                    "subtotal": "15000000.00",
+                    "discount_amount": "0.00",
+                    "tax_amount": "1650000.00",
+                    "total": "16650000.00",
+                    "lines": [
+                      {
+                        "kind": "item",
+                        "sku": "BT-M8",
+                        "description": null,
+                        "unit": "DUS",
+                        "qty": "100.0000",
+                        "price": "150000.00",
+                        "discount_percent": "0.0000",
+                        "amount": "15000000.00"
+                      }
+                    ],
+                    "pdf_url": "/api/v1/sales-quotations/15/pdf",
+                    "updated_at": "2026-11-12T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-quotations/{id}/pdf": {
+      "get": {
+        "summary": "PDF penawaran (surat dengan kop, sama dengan yang dikirim ke pelanggan). ?download=1 = sebagai lampiran.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `sales_quotations.read` (Lihat penawaran).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/proforma-invoices": {
+      "get": {
+        "summary": "Proforma yang sudah diterbitkan (tagihan DP atau pelunasan sebelum invoice); draf dan dibatalkan tidak tampil. Filter tambahan sales_order_id.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `proformas.read` (Lihat proforma invoice).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Id pelanggan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_external_ref",
+            "in": "query",
+            "required": false,
+            "description": "Id pembeli di sistem Anda",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor dokumen",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sales_order_id",
+            "in": "query",
+            "required": false,
+            "description": "Proforma untuk SO ini",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 4,
+                      "code": "PI-2611-0002",
+                      "date": "2026-11-13",
+                      "valid_until": "2026-11-20",
+                      "status": "issued",
+                      "source": {
+                        "sales_order_id": 81,
+                        "sales_quotation_id": null,
+                        "code": "SO-2611-0012"
+                      },
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": "USR-1209",
+                        "name": "PT Maju"
+                      },
+                      "tax_mode": "exclusive",
+                      "total": "16650000.00",
+                      "charge_mode": "dp_percent",
+                      "charge_amount": "4995000.00",
+                      "bank_details": "BCA 123-456 a.n. PT Contoh",
+                      "lines": [],
+                      "pdf_url": "/api/v1/proforma-invoices/4/pdf",
+                      "updated_at": "2026-11-13T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/proforma-invoices/{id}": {
+      "get": {
+        "summary": "Satu proforma.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `proformas.read` (Lihat proforma invoice).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 4,
+                    "code": "PI-2611-0002",
+                    "date": "2026-11-13",
+                    "valid_until": "2026-11-20",
+                    "status": "issued",
+                    "source": {
+                      "sales_order_id": 81,
+                      "sales_quotation_id": null,
+                      "code": "SO-2611-0012"
+                    },
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "PT Maju"
+                    },
+                    "tax_mode": "exclusive",
+                    "total": "16650000.00",
+                    "charge_mode": "dp_percent",
+                    "charge_amount": "4995000.00",
+                    "bank_details": "BCA 123-456 a.n. PT Contoh",
+                    "lines": [],
+                    "pdf_url": "/api/v1/proforma-invoices/4/pdf",
+                    "updated_at": "2026-11-13T09:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/proforma-invoices/{id}/pdf": {
+      "get": {
+        "summary": "PDF proforma (kop, rekening tujuan). ?download=1 = sebagai lampiran.",
+        "tags": [
+          "Dokumen B2B"
+        ],
+        "description": "Cakupan: `proformas.read` (Lihat proforma invoice).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns": {
+      "get": {
+        "summary": "Daftar retur penjualan beserta status dan penyelesaian uangnya.",
+        "tags": [
+          "Retur"
+        ],
+        "description": "Cakupan: `sales_returns.read` (Lihat retur penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "external_ref",
+            "in": "query",
+            "required": false,
+            "description": "Nomor pengajuan retur di sistem Anda",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "draft, pending, posted, cancelled",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sales_order_id",
+            "in": "query",
+            "required": false,
+            "description": "Retur untuk SO ini",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor retur",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 7,
+                      "code": "RJ-2611-0002",
+                      "external_ref": "RET-3301",
+                      "status": "draft",
+                      "date": "2026-11-20",
+                      "reason": "Barang rusak saat diterima",
+                      "source": {
+                        "type": "invoice",
+                        "id": 30,
+                        "code": "FJ-2611-0004"
+                      },
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": "USR-1209",
+                        "name": "Budi Santoso"
+                      },
+                      "total": "16500.00",
+                      "settlement": {
+                        "applied": "0.00",
+                        "credit": "0.00",
+                        "refund": "0.00"
+                      },
+                      "lines": [
+                        {
+                          "sku": "BT-M8",
+                          "unit": "PCS",
+                          "qty": "10.0000",
+                          "condition": "damaged",
+                          "amount": "15000.00"
+                        }
+                      ],
+                      "updated_at": "2026-11-20T09:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      },
+      "post": {
+        "summary": "Ajukan retur pembeli sebagai draf retur penjualan atas SO-nya. Sumber dipilih otomatis: invoice SO yang bisa menampung semua barang, atau surat jalan yang belum ditagih (pesanan dikurangi). Gudang memeriksa barang lalu memposting di ERP; ikuti statusnya lewat webhook sales_return.updated. external_ref sama dengan retur yang belum dibatalkan = 409.",
+        "tags": [
+          "Retur"
+        ],
+        "description": "Cakupan: `sales_returns.write` (Ajukan retur penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 7,
+                    "code": "RJ-2611-0002",
+                    "external_ref": "RET-3301",
+                    "status": "draft",
+                    "date": "2026-11-20",
+                    "reason": "Barang rusak saat diterima",
+                    "source": {
+                      "type": "invoice",
+                      "id": 30,
+                      "code": "FJ-2611-0004"
+                    },
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "Budi Santoso"
+                    },
+                    "total": "16500.00",
+                    "settlement": {
+                      "applied": "0.00",
+                      "credit": "0.00",
+                      "refund": "0.00"
+                    },
+                    "lines": [
+                      {
+                        "sku": "BT-M8",
+                        "unit": "PCS",
+                        "qty": "10.0000",
+                        "condition": "damaged",
+                        "amount": "15000.00"
+                      }
+                    ],
+                    "updated_at": "2026-11-20T09:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "sales_order_id | sales_order_external_ref: Pesanan asal\nexternal_ref: Nomor pengajuan retur di sistem Anda\nreason: Alasan (wajib)\ndate: YYYY-MM-DD (kosong = hari ini)\nlines[]: sku, unit (kosong = satuan dasar), qty, condition (good/damaged)\nrefund_account_code: Akun kas/bank bila kelebihan bayar dikembalikan tunai (kosong = jadi saldo kredit pelanggan)\norder_action: Untuk barang belum ditagih: reduce (pesanan dikurangi, bawaan) atau resend (dikirim ulang)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sales-returns/{id}": {
+      "get": {
+        "summary": "Satu retur.",
+        "tags": [
+          "Retur"
+        ],
+        "description": "Cakupan: `sales_returns.read` (Lihat retur penjualan).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 7,
+                    "code": "RJ-2611-0002",
+                    "external_ref": "RET-3301",
+                    "status": "draft",
+                    "date": "2026-11-20",
+                    "reason": "Barang rusak saat diterima",
+                    "source": {
+                      "type": "invoice",
+                      "id": 30,
+                      "code": "FJ-2611-0004"
+                    },
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": "USR-1209",
+                      "name": "Budi Santoso"
+                    },
+                    "total": "16500.00",
+                    "settlement": {
+                      "applied": "0.00",
+                      "credit": "0.00",
+                      "refund": "0.00"
+                    },
+                    "lines": [
+                      {
+                        "sku": "BT-M8",
+                        "unit": "PCS",
+                        "qty": "10.0000",
+                        "condition": "damaged",
+                        "amount": "15000.00"
+                      }
+                    ],
+                    "updated_at": "2026-11-20T09:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/configurators": {
+      "get": {
+        "summary": "Konfigurator yang diterbitkan: kelompok, pilihan (excludes = tidak bisa bersama), qty minimal, tingkat qty. Tanpa HPP/margin.",
+        "tags": [
+          "Konfigurator produk"
+        ],
+        "description": "Cakupan: `configurator.read` (Lihat konfigurator produk dan hitung harga).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/configurators/{id}": {
+      "get": {
+        "summary": "Satu konfigurator (bentuk sama dengan daftar).",
+        "tags": [
+          "Konfigurator produk"
+        ],
+        "description": "Cakupan: `configurator.read` (Lihat konfigurator produk dan hitung harga).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/configurators/{id}/quote": {
+      "post": {
+        "summary": "Harga pasti untuk pilihan + qty: harga satuan, total, dan harga di tingkat qty berikutnya. Pilihan tidak sah = 422 dengan alasan per kelompok; bahan tanpa harga = 422 price.",
+        "tags": [
+          "Konfigurator produk"
+        ],
+        "description": "Cakupan: `configurator.read` (Lihat konfigurator produk dan hitung harga).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "qty": "1000.0000",
+                    "unit_price": "12500.00",
+                    "total": "12500000.00",
+                    "tier_qty": "1000.0000",
+                    "next_tier": {
+                      "qty": "5000.0000",
+                      "unit_price": "11800.00"
+                    },
+                    "choices": [
+                      {
+                        "group": "kemasan",
+                        "group_name": "Kemasan",
+                        "options": [
+                          {
+                            "key": "botol1l",
+                            "name": "Botol 1 L"
+                          }
+                        ]
+                      }
+                    ],
+                    "summary": "Formula: NPK 7-7-7; Kemasan: Botol 1 L"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "choices: Kunci kelompok → kunci pilihan (kelompok banyak-pilihan: daftar kunci), mis. {\"formula\": \"npk777\", \"kemasan\": \"botol1l\", \"addon\": [\"sendok\"]}\nqty: Jumlah dalam satuan jual konfigurator"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/configurators/{id}/submissions": {
+      "post": {
+        "summary": "Kirim pengajuan: harga dihitung ulang di server, dibuat lead (sumber Website; kontak yang sudah ada dipakai) + peluang di pipeline CRM, PIC dikabari. Kirim header Idempotency-Key.",
+        "tags": [
+          "Konfigurator produk"
+        ],
+        "description": "Cakupan: `configurator.submit` (Kirim pengajuan konfigurator (lead + peluang)).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 12,
+                    "qty": "1000.0000",
+                    "unit_price": "12500.00",
+                    "total": "12500000.00",
+                    "lead_code": "LD-00042",
+                    "opportunity_code": "OPP-00031"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "choices: Kunci kelompok → kunci pilihan (kelompok banyak-pilihan: daftar kunci), mis. {\"formula\": \"npk777\", \"kemasan\": \"botol1l\", \"addon\": [\"sendok\"]}\nqty: Jumlah dalam satuan jual konfigurator\ncontact: name (wajib), company, phone, email (telepon atau email wajib)\nnotes: Catatan pengunjung\nexternal_ref: Nomor pengajuan di website"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transport-orders": {
+      "get": {
+        "summary": "Daftar order angkut beserta titik (status per titik), muatan, dan tautan lacak publik.",
+        "tags": [
+          "Ekspedisi"
+        ],
+        "description": "Cakupan: `transport_orders.read` (Lihat order angkut).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "customer_ref",
+            "in": "query",
+            "required": false,
+            "description": "Nomor permintaan di sistem Anda",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "partner_ref",
+            "in": "query",
+            "required": false,
+            "description": "Kode mitra pembuat",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "draft, confirmed, in_transit, delivered, cancelled (pisahkan koma)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "customer_id",
+            "in": "query",
+            "required": false,
+            "description": "Id pelanggan",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "description": "Nomor resi",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Halaman (mulai 1)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "required": false,
+            "description": "Maks. 100",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "updated_since",
+            "in": "query",
+            "required": false,
+            "description": "Hanya yang berubah sejak waktu ini (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": [
+                    {
+                      "id": 21,
+                      "code": "RS-2612-0007",
+                      "status": "draft",
+                      "date": "2026-12-08",
+                      "pickup_date": "2026-12-09",
+                      "customer": {
+                        "id": 5,
+                        "code": "PLG-00005",
+                        "external_ref": null,
+                        "name": "CV Tani Makmur"
+                      },
+                      "customer_ref": "REQ-1201",
+                      "partner_ref": "AGN-012",
+                      "transport_type": {
+                        "code": "CDD",
+                        "name": "Colt diesel double"
+                      },
+                      "amount": "0.00",
+                      "notes": null,
+                      "tracking_url": "https://erp.example.com/lacak/abc…",
+                      "stops": [
+                        {
+                          "seq": 0,
+                          "kind": "pickup",
+                          "name": "Gudang Pupuk",
+                          "address": "Jl. Raya 1",
+                          "city_code": "35.15",
+                          "city": "Kab. Sidoarjo",
+                          "status": "pending",
+                          "status_label": "Menunggu",
+                          "arrived_at": null,
+                          "status_at": null,
+                          "receiver_name": null,
+                          "reason": null
+                        },
+                        {
+                          "seq": 1,
+                          "kind": "drop",
+                          "name": "Toko Tani",
+                          "address": "Desa Sumber",
+                          "city_code": "35.07",
+                          "city": "Kab. Malang",
+                          "status": "pending",
+                          "status_label": "Menunggu",
+                          "arrived_at": null,
+                          "status_at": null,
+                          "receiver_name": null,
+                          "reason": null
+                        }
+                      ],
+                      "cargo": [
+                        {
+                          "description": "Pupuk NPK 50 kg",
+                          "qty": "100",
+                          "packaging": "Sak",
+                          "weight_per_unit": "50",
+                          "volume_per_unit": null
+                        }
+                      ],
+                      "updated_at": "2026-12-08T10:00:00+07:00"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "per_page": 50,
+                    "total": 1,
+                    "last_page": 1
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      },
+      "post": {
+        "summary": "Minta pengiriman: order angkut masuk sebagai draf, PIC armada mengonfirmasi di ERP. customer_ref sama dengan order yang belum dibatalkan = 409. Kirim header Idempotency-Key.",
+        "tags": [
+          "Ekspedisi"
+        ],
+        "description": "Cakupan: `transport_orders.write` (Minta/batalkan order angkut).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 21,
+                    "code": "RS-2612-0007",
+                    "status": "draft",
+                    "date": "2026-12-08",
+                    "pickup_date": "2026-12-09",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": null,
+                      "name": "CV Tani Makmur"
+                    },
+                    "customer_ref": "REQ-1201",
+                    "partner_ref": "AGN-012",
+                    "transport_type": {
+                      "code": "CDD",
+                      "name": "Colt diesel double"
+                    },
+                    "amount": "0.00",
+                    "notes": null,
+                    "tracking_url": "https://erp.example.com/lacak/abc…",
+                    "stops": [
+                      {
+                        "seq": 0,
+                        "kind": "pickup",
+                        "name": "Gudang Pupuk",
+                        "address": "Jl. Raya 1",
+                        "city_code": "35.15",
+                        "city": "Kab. Sidoarjo",
+                        "status": "pending",
+                        "status_label": "Menunggu",
+                        "arrived_at": null,
+                        "status_at": null,
+                        "receiver_name": null,
+                        "reason": null
+                      },
+                      {
+                        "seq": 1,
+                        "kind": "drop",
+                        "name": "Toko Tani",
+                        "address": "Desa Sumber",
+                        "city_code": "35.07",
+                        "city": "Kab. Malang",
+                        "status": "pending",
+                        "status_label": "Menunggu",
+                        "arrived_at": null,
+                        "status_at": null,
+                        "receiver_name": null,
+                        "reason": null
+                      }
+                    ],
+                    "cargo": [
+                      {
+                        "description": "Pupuk NPK 50 kg",
+                        "qty": "100",
+                        "packaging": "Sak",
+                        "weight_per_unit": "50",
+                        "volume_per_unit": null
+                      }
+                    ],
+                    "updated_at": "2026-12-08T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "description": "customer_id | customer_code | customer_external_ref: Pelanggan (salah satu)\nbranch_code: Cabang ekspedisi (kosong = cabang pertama pengguna kunci)\ntransport_type_code: Kode tipe angkutan (opsional)\ndate: YYYY-MM-DD (kosong = hari ini)\npickup_date: Tanggal jemput\ncustomer_ref: Nomor permintaan di sistem Anda\npartner_ref: Kode mitra pembuat\nnotes: Catatan\nstops[]: kind (pickup/drop), name, address, contact, phone, city_code (kode kab/kota BPS), latitude, longitude, window_from, window_to (YYYY-MM-DDTHH:mm)\ncargo[]: stop (urutan titik antar, mulai 0), description, qty, packaging, weight_per_unit (kg), volume_per_unit (m³)"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transport-orders/{id}": {
+      "get": {
+        "summary": "Satu order angkut (bentuk sama dengan daftar).",
+        "tags": [
+          "Ekspedisi"
+        ],
+        "description": "Cakupan: `transport_orders.read` (Lihat order angkut).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 21,
+                    "code": "RS-2612-0007",
+                    "status": "draft",
+                    "date": "2026-12-08",
+                    "pickup_date": "2026-12-09",
+                    "customer": {
+                      "id": 5,
+                      "code": "PLG-00005",
+                      "external_ref": null,
+                      "name": "CV Tani Makmur"
+                    },
+                    "customer_ref": "REQ-1201",
+                    "partner_ref": "AGN-012",
+                    "transport_type": {
+                      "code": "CDD",
+                      "name": "Colt diesel double"
+                    },
+                    "amount": "0.00",
+                    "notes": null,
+                    "tracking_url": "https://erp.example.com/lacak/abc…",
+                    "stops": [
+                      {
+                        "seq": 0,
+                        "kind": "pickup",
+                        "name": "Gudang Pupuk",
+                        "address": "Jl. Raya 1",
+                        "city_code": "35.15",
+                        "city": "Kab. Sidoarjo",
+                        "status": "pending",
+                        "status_label": "Menunggu",
+                        "arrived_at": null,
+                        "status_at": null,
+                        "receiver_name": null,
+                        "reason": null
+                      },
+                      {
+                        "seq": 1,
+                        "kind": "drop",
+                        "name": "Toko Tani",
+                        "address": "Desa Sumber",
+                        "city_code": "35.07",
+                        "city": "Kab. Malang",
+                        "status": "pending",
+                        "status_label": "Menunggu",
+                        "arrived_at": null,
+                        "status_at": null,
+                        "receiver_name": null,
+                        "reason": null
+                      }
+                    ],
+                    "cargo": [
+                      {
+                        "description": "Pupuk NPK 50 kg",
+                        "qty": "100",
+                        "packaging": "Sak",
+                        "weight_per_unit": "50",
+                        "volume_per_unit": null
+                      }
+                    ],
+                    "updated_at": "2026-12-08T10:00:00+07:00"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    },
+    "/api/v1/transport-orders/{id}/cancel": {
+      "post": {
+        "summary": "Batalkan permintaan yang masih draf (belum dikonfirmasi). Body opsional: reason. Butuh izin batal order angkut pengguna kunci.",
+        "tags": [
+          "Ekspedisi"
+        ],
+        "description": "Cakupan: `transport_orders.write` (Minta/batalkan order angkut).",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Berhasil",
+            "content": {
+              "application/json": {
+                "example": {
+                  "data": {
+                    "id": 21,
+                    "status": "cancelled"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Kunci API tidak ada, salah, dicabut, atau kedaluwarsa (`token_required` bila memakai sesi browser)."
+          },
+          "403": {
+            "description": "Ditolak: `api_disabled`, `api_suspended`, `ip_not_allowed`, `scope_missing`, `scope_not_enabled`, `module_disabled`, `permission_missing`."
+          },
+          "404": {
+            "description": "Data tidak ada atau di luar akses pengguna kunci (tenant/cabang)."
+          },
+          "422": {
+            "description": "Parameter tidak sah: `errors` berisi pesan per isian."
+          },
+          "429": {
+            "description": "`rate_limited`: batas panggilan per menit terlewati; tunggu `Retry-After` detik."
+          }
+        }
+      }
+    }
+  }
+}

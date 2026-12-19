@@ -257,6 +257,11 @@ class MobileCatalogController extends Controller
         $products = (clone $query)->setEagerLoads([])->reorder()->toBase()->get(['products.id', 'products.name']);
         $sizes = $this->productSizes((clone $query)->setEagerLoads([])->reorder()->select('products.id'), $descending);
 
+        // Banyak produk hanya mencantumkan ukuran di nama (mis. "BLIND FLANGE ... RF 3/4\""), jadi pakai itu sebagai cadangan.
+        foreach ($products as $product) {
+            $sizes[$product->id] ??= self::sizeFromName((string) $product->name);
+        }
+
         $ordered = $products
             ->sort(function ($a, $b) use ($sizes, $descending): int {
                 $sizeA = $sizes[$a->id] ?? null;
@@ -315,6 +320,22 @@ class MobileCatalogController extends Controller
             ->all();
     }
 
+    private static function sizeFromName(string $name): ?float
+    {
+        $name = strtolower($name);
+
+        // Ukuran inci diikuti tanda kutip/inch: 3/4", 1-1/2", 1.1/2", 20", 2 inch. Ambil yang terakhir di nama.
+        if (preg_match_all('/(\d+\s*[- .]\s*\d+\s*\/\s*\d+|\d+\s*\/\s*\d+|\d+(?:[.,]\d+)?)\s*(?:"|\'\'|inch\b|inci\b)/', $name, $matches) > 0) {
+            return self::sizeInMillimeters(end($matches[1]).'"', null, 'inch');
+        }
+
+        if (preg_match('/\b(dn\s*\d+|m\d+(?:[.,]\d+)?)\b/', $name, $match) === 1) {
+            return self::sizeInMillimeters($match[1], null, null);
+        }
+
+        return null;
+    }
+
     private static function sizeInMillimeters(?string $text, mixed $number, ?string $unit): ?float
     {
         $isInch = in_array(strtolower(trim((string) $unit)), ['inch', 'in', '"'], true);
@@ -328,7 +349,7 @@ class MobileCatalogController extends Controller
                 $isInch = true;
             }
 
-            if (preg_match('/(?:(\d+)\s*[- ]\s*)?(\d+)\s*\/\s*(\d+)/', $text, $match) === 1 && (int) $match[3] > 0) {
+            if (preg_match('/(?:(\d+)\s*[- .]\s*)?(\d+)\s*\/\s*(\d+)/', $text, $match) === 1 && (int) $match[3] > 0) {
                 $value = (float) ($match[1] ?: 0) + (int) $match[2] / (int) $match[3];
             } elseif (preg_match('/\d+(?:[.,]\d+)?/', $text, $match) === 1) {
                 $value = (float) str_replace(',', '.', $match[0]);

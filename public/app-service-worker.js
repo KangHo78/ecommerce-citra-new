@@ -1,5 +1,5 @@
 // Naikkan versi ini setiap rilis agar cache aset lama di semua perangkat dibuang.
-const CACHE_NAME = 'ecommerce-citra-mobile-rollout-v7';
+const CACHE_NAME = 'ecommerce-citra-mobile-rollout-v8';
 const OFFLINE_URL = '/mobile-app-offline.html';
 
 self.addEventListener('install', (event) => {
