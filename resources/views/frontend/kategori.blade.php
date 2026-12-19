@@ -265,6 +265,14 @@
         <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
             <h1 class="text-2xl md:text-3xl font-bold mb-2" id="pageTitle">{{ $selectedLabel ?? __('storefront.all_categories') }}</h1>
             <p class="ec-page-hero-copy text-sm">{{ __('storefront.catalog_intro') }}</p>
+            @if (! empty($selectedSector))
+                <a href="{{ route('frontend.kategori') }}" data-sector-chip
+                    class="mt-3 inline-flex items-center gap-2 rounded-full border border-white/40 bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur-sm transition hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                    aria-label="{{ __('storefront.industry_filter_clear') }}">
+                    <span>{{ __('storefront.industry_filter') }}: {{ $selectedSector['name'] }}</span>
+                    <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </a>
+            @endif
             <!-- Search Mobile -->
             <form action="{{ route('frontend.search') }}" method="GET"
                 class="mt-4 md:hidden flex items-center bg-white/15 border border-white/30 rounded-xl overflow-hidden backdrop-blur-sm">
@@ -602,6 +610,7 @@
         const filterMainCategories = @json($filterMainCategories);
         const initialParentSlug = @json($selectedParentSlug ?? '');
         const initialCategorySlug = @json($selectedCategorySlug ?? '');
+        const activeSectorSlug = @json($selectedSector['slug'] ?? '');
         const kategoriBaseUrl = @json(route('frontend.kategori'));
         const isAuthenticated = @json(auth()->check());
         const loginUrl = @json(route('login'));
@@ -629,6 +638,7 @@
             Array.from(document.querySelectorAll('.filter-cat:checked')).forEach((input) => params.append('parents[]', input.value));
             const item = document.querySelector('.filter-item:checked')?.value || activeCategorySlug;
             if (item) params.set('item', item);
+            if (activeSectorSlug) params.set('sector', activeSectorSlug);
             if (searchQuery) params.set('q', searchQuery);
             if (document.getElementById('filterStock')?.checked) params.set('stock', '1');
             const ratingMin = Number(document.getElementById('ratingMin')?.value || 0);

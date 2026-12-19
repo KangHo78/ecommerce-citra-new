@@ -479,10 +479,10 @@
                     @if (! empty($projectTypes))
                     <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
                         @foreach ($projectTypes as $project)
-                            <a href="{{ $consultationUrl($project['name']) }}"
-                                @if ($hasWhatsApp) target="_blank" rel="noopener noreferrer" @endif
+                            <a href="{{ $project['url'] ?? $consultationUrl($project['name']) }}"
+                                @if (empty($project['url']) && $hasWhatsApp) target="_blank" rel="noopener noreferrer" @endif
                                 class="group flex min-h-14 items-center gap-3 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 shadow-[0_1px_2px_rgb(15_23_42/.04)] transition duration-200 hover:-translate-y-0.5 hover:border-[var(--ec-primary-600)] hover:bg-blue-50/50 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ec-primary-600)] focus-visible:ring-offset-2"
-                                aria-label="{{ __('storefront.project_consultation_label', ['project' => $project['name']]) }}">
+                                aria-label="{{ ! empty($project['url']) ? __('storefront.project_products_label', ['project' => $project['name']]) : __('storefront.project_consultation_label', ['project' => $project['name']]) }}">
                                 <span class="grid h-9 w-9 shrink-0 place-items-center rounded-md bg-[var(--ec-primary-100)] text-lg text-[var(--ec-primary-700)] transition-colors group-hover:bg-[var(--ec-primary-600)] group-hover:text-white" aria-hidden="true">
                                     <i class="{{ $project['icon'] }}"></i>
                                 </span>
