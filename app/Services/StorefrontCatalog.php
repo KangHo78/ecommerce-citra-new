@@ -2,11 +2,11 @@
 
 namespace App\Services;
 
-use App\Support\StockTracking;
 use App\Models\CategoryDetail;
 use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\ProductVariant;
+use App\Support\StockTracking;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  * semua produk ke browser; dengan ribuan barang dari ERP itu membuat halaman 5 MB dan 20+ detik.
  *
  * Saringan: parents (slug kategori utama), item (slug detail kategori), q (cari), stock (hanya yang ada stok),
- * rating (minimal), variants ([kunci => [nilai]] atribut spesifikasi), sort (newest|cheap|expensive|rating|sold).
+ * sector (slug bidang proyek/industri), rating (minimal), variants ([kunci => [nilai]] atribut spesifikasi), sort (newest|cheap|expensive|rating|sold).
  */
 class StorefrontCatalog
 {
@@ -61,6 +61,7 @@ class StorefrontCatalog
         return [
             'parents' => $list($input['parents'] ?? []),
             'item' => trim((string) ($input['item'] ?? '')),
+            'sector' => trim((string) ($input['sector'] ?? '')),
             'q' => trim((string) ($input['q'] ?? '')),
             'stock' => StockTracking::enabled() && filter_var($input['stock'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'rating' => max(0, min(5, (float) ($input['rating'] ?? 0))),
@@ -83,6 +84,12 @@ class StorefrontCatalog
         }
         if ($f['item'] !== '') {
             $q->whereIn('products.category_detail_id', CategoryDetail::query()->where('slug', $f['item'])->select('id'));
+        }
+        if (($f['sector'] ?? '') !== '') {
+            $q->whereIn('products.id', DB::table('product_project_sector')
+                ->join('project_sectors', 'project_sectors.id', '=', 'product_project_sector.project_sector_id')
+                ->where('project_sectors.slug', $f['sector'])->where('project_sectors.is_active', true)
+                ->select('product_project_sector.product_id'));
         }
         if ($f['q'] !== '') {
             $term = '%'.mb_strtolower($f['q']).'%';
@@ -216,7 +223,7 @@ class StorefrontCatalog
         if ($f['parents'] === []) {
             return [];
         }
-        $only = ['parents' => $f['parents'], 'item' => '', 'q' => $f['q'], 'stock' => false, 'rating' => 0, 'variants' => [], 'sort' => 'newest'];
+        $only = ['parents' => $f['parents'], 'item' => '', 'sector' => $f['sector'] ?? '', 'q' => $f['q'], 'stock' => false, 'rating' => 0, 'variants' => [], 'sort' => 'newest'];
 
         return DB::query()->fromSub($this->base($only)->select('products.category_detail_id'), 'p')
             ->join('category_details', 'category_details.id', '=', 'p.category_detail_id')

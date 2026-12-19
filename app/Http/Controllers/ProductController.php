@@ -18,6 +18,7 @@ use App\Models\Variant;
 use App\Services\Erp\ErpConnection;
 use App\Services\ImageOptimizer;
 use App\Services\ProductSpecificationService;
+use App\Services\ProjectSectorLinks;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
@@ -274,6 +275,8 @@ class ProductController extends Controller
             collect($storedImages)->each(fn ($path) => $imageOptimizer->deletePublicFile((string) $path));
             throw $exception;
         }
+
+        app(ProjectSectorLinks::class)->relinkAll();
 
         if ($request->expectsJson()) {
             session()->flash('success', 'Product berhasil ditambahkan.');
@@ -533,6 +536,7 @@ class ProductController extends Controller
                 }
             }
         });
+        app(ProjectSectorLinks::class)->relinkAll();
 
         return redirect()->route('products.index')->with('success', 'Import product berhasil diproses.');
     }
@@ -796,6 +800,8 @@ class ProductController extends Controller
         if ($oldSpecificationImage && $oldSpecificationImage !== $product->fresh()->specification_image) {
             $imageOptimizer->deletePublicFile((string) $oldSpecificationImage);
         }
+
+        app(ProjectSectorLinks::class)->forProduct($product);
 
         return redirect()->route('products.index')->with('success', 'Product berhasil diperbarui.');
     }
