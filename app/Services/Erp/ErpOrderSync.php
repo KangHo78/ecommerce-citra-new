@@ -86,6 +86,10 @@ class ErpOrderSync
             'services' => $services,
             'confirm' => true,
         ];
+        // Ambil sendiri di gudang ERP pilihan pembeli: gudang SO = gudang itu, tanpa alamat dan ekspedisi.
+        if (self::pickup($tx)) {
+            $body = [...$body, 'fulfillment' => 'pickup', 'warehouse_code' => $tx->pickup_location_code, 'ship_address' => null, 'courier' => null, 'courier_service' => null];
+        }
         $body = array_filter($body, fn ($v) => $v !== null);
         try {
             $so = $erp->post('/sales-orders', $body, 'toko-so-'.$tx->order_id)['data'];
@@ -144,6 +148,18 @@ class ErpOrderSync
      *
      * @return array{0: ?string, 1: ?string}
      */
+    /** Pesanan ambil sendiri yang lokasi ambilnya (gudang ERP) sudah dipilih pembeli. */
+    public static function pickup(Transaction $tx): bool
+    {
+        if (trim((string) $tx->pickup_location_code) === '') {
+            return false;
+        }
+        $label = strtolower(trim((string) $tx->shipping_label));
+
+        return strtolower((string) $tx->shipping_type) === 'ambil_sendiri'
+            || str_contains($label, 'ambil sendiri') || str_contains($label, 'pickup') || str_contains($label, 'pick up');
+    }
+
     public static function courier(Transaction $tx): array
     {
         $name = trim((string) $tx->shipping_courier_name);
