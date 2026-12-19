@@ -7,6 +7,7 @@ use Generator;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 
@@ -112,6 +113,24 @@ final class ErpConnection
     public function put(string $path, array $body = []): array
     {
         return $this->send(fn (PendingRequest $r) => $r->put($this->url($path), $body));
+    }
+
+    /**
+     * Lokasi ambil sendiri dari ERP (gudang bertanda Melayani ambil sendiri): kode, nama, cabang, alamat, kota, telepon,
+     * jam buka. Pilihan Pickup di checkout memakai ini; kode yang dipilih disimpan di `transactions.pickup_location_code`.
+     * Disimpan 10 menit per perusahaan; ERP tidak bisa dihubungi = daftar kosong.
+     *
+     * @return list<array{code: string, name: string, branch: ?string, address: ?string, city: ?string, phone: ?string, hours: ?string}>
+     */
+    public function pickupLocations(): array
+    {
+        return Cache::remember("erp:pickup-locations:{$this->companyId}", 600, function () {
+            try {
+                return array_values($this->get('/pickup-locations')['data'] ?? []);
+            } catch (ErpException) {
+                return [];
+            }
+        });
     }
 
     /** Semua baris daftar berhalaman API v1 (`{data, meta.last_page}`). */

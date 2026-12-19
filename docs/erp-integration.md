@@ -32,6 +32,7 @@ diambil dari ERP, dan setiap pesanan toko dicatat di ERP. Bawaannya mati; compan
 | Kejadian di toko | Di ERP |
 |---|---|
 | Checkout (Midtrans, transfer manual, pesanan manual admin) | Pelanggan dibuat bila belum ada (akun toko = `user-<id>`, tamu = `guest-…`), lalu SO **dikonfirmasi** dengan nomor pesanan toko sebagai `external_ref`: stok dipesan di gudang pertama. Stok ERP kurang = SO tetap dikonfirmasi sebagai backorder. Ongkir = baris jasa ke akun pendapatan ongkir. |
+| Checkout **Ambil sendiri** dengan lokasi dipilih (`transactions.pickup_location_code`) | SO `fulfillment: pickup` di gudang ERP itu, tanpa alamat dan ekspedisi; di ERP bertanda **Ambil sendiri**. Daftar lokasi untuk pilihan checkout: `ErpConnection::for($companyId)->pickupLocations()` (gudang ERP bertanda Melayani ambil sendiri: kode, nama, alamat, telepon, jam buka; disimpan 10 menit). Ambil sendiri tanpa lokasi = pesanan biasa di gudang pertama. |
 | Pembayaran lunas | DP atas SO sebesar uang diterima, ke akun penampung Midtrans atau rekening transfer manual. Invoice ERP nanti memotong DP ini otomatis. |
 | Batal / kedaluwarsa sebelum lunas | SO dibatalkan, stok yang dipesan dilepas. |
 
