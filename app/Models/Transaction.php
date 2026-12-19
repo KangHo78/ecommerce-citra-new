@@ -45,6 +45,7 @@ class Transaction extends Model
         'subtotal_amount',
         'shipping_cost',
         'shipping_type',
+        'pickup_location_code',
         'shipping_vehicle_id',
         'shipping_weight_grams',
         'shipping_distance_km',

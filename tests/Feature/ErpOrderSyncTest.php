@@ -164,4 +164,28 @@ class ErpOrderSyncTest extends TestCase
         $this->assertSame(['Kurir Toko', null], ErpOrderSync::courier($tx(['shipping_courier_name' => 'Kurir Toko'])));
         $this->assertSame([null, null], ErpOrderSync::courier($tx([])));
     }
+
+    public function test_pickup_order_goes_to_the_chosen_erp_warehouse_without_address(): void
+    {
+        $this->fakeErp();
+        $this->order(['shipping_label' => 'Ambil sendiri', 'shipping_cost' => 0, 'grand_total' => 30000, 'pickup_location_code' => 'GD-T']);
+
+        Http::assertSent(fn (Request $r) => $r->method() === 'POST' && str_ends_with($r->url(), '/sales-orders')
+            && $r['fulfillment'] === 'pickup' && $r['warehouse_code'] === 'GD-T'
+            && ! isset($r['ship_address']) && ! isset($r['courier']) && $r['recipient_name'] === 'Budi');
+        // Tanpa lokasi pilihan: pesanan biasa ke gudang sumber pertama.
+        $this->assertFalse(ErpOrderSync::pickup(new Transaction(['shipping_label' => 'Ambil sendiri'])));
+        $this->assertTrue(ErpOrderSync::pickup(new Transaction(['shipping_type' => 'ambil_sendiri', 'pickup_location_code' => 'GD-T'])));
+        $this->assertFalse(ErpOrderSync::pickup(new Transaction(['shipping_label' => 'JNE REG', 'pickup_location_code' => 'GD-T'])));
+    }
+
+    public function test_pickup_locations_come_from_the_erp_and_are_cached(): void
+    {
+        Http::fake(['erp.test/api/v1/pickup-locations' => Http::response(['data' => [['code' => 'GD-T', 'name' => 'Toko Kenjeran', 'hours' => 'Senin–Sabtu 08.00–16.00']]])]);
+        $erp = ErpConnection::for($this->company->id);
+
+        $this->assertSame('GD-T', $erp->pickupLocations()[0]['code']);
+        $erp->pickupLocations();
+        Http::assertSentCount(1);
+    }
 }
