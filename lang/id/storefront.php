@@ -24,6 +24,7 @@ return [
     'search' => 'Cari',
     'account' => 'Akun',
     'my_account' => 'Akun Saya',
+    'admin_panel' => 'Halaman Admin',
     'my_profile' => 'Profil saya',
     'notifications' => 'Notifikasi',
     'orders' => 'Pesanan',

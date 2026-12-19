@@ -34,6 +34,7 @@ class MobileAccountController extends Controller
                 'email' => (string) $profile->taxpayer_email,
                 'is_default' => (bool) $profile->is_default,
             ]),
+            'admin_url' => $user->canAccessAdminPanel() ? route('pages.index') : null,
         ]]);
     }
 

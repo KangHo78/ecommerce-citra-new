@@ -24,6 +24,7 @@ return [
     'search' => 'Search',
     'account' => 'Account',
     'my_account' => 'My Account',
+    'admin_panel' => 'Admin Panel',
     'my_profile' => 'My Profile',
     'notifications' => 'Notifications',
     'orders' => 'Orders',

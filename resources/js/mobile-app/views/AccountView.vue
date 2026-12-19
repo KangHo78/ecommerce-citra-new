@@ -20,6 +20,12 @@ const avatarFailed = ref(false);
 const legacyTabs = { profile: 'account-profile', address: 'account-addresses', password: 'account-password' };
 
 const groups = computed(() => [
+    ...(account.value?.admin_url ? [{
+        title: 'Admin',
+        items: [
+            { key: 'admin', label: 'Halaman Admin', icon: 'grid', href: account.value.admin_url },
+        ],
+    }] : []),
     {
         title: 'Aktivitas Saya',
         items: [

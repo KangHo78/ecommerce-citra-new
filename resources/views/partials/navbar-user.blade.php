@@ -90,6 +90,9 @@
                             <a href="{{ route('frontend.profil') }}" class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-slate-100"><i class="fi fi-rr-user" aria-hidden="true"></i>{{ __('storefront.my_profile') }}</a>
                             <a href="{{ route('frontend.profil') }}?tab=notif" class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-slate-100"><i class="fi fi-rr-bell" aria-hidden="true"></i>{{ __('storefront.notifications') }}</a>
                             <a href="{{ route('frontend.profil') }}?tab=pesanan" class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold hover:bg-slate-100"><i class="fi fi-rr-box-open-full" aria-hidden="true"></i>{{ __('storefront.orders') }}</a>
+                            @if($authUser->canAccessAdminPanel())
+                                <a href="{{ route('pages.index') }}" class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-semibold text-blue-900 hover:bg-slate-100"><i class="fi fi-rr-dashboard" aria-hidden="true"></i>{{ __('storefront.admin_panel') }}</a>
+                            @endif
                             <form action="{{ route('logout') }}" method="POST" class="border-t border-slate-200 pt-1">@csrf<button class="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-sm font-bold text-red-700 hover:bg-red-50" type="submit"><i class="fi fi-rr-exit" aria-hidden="true"></i>{{ __('storefront.sign_out') }}</button></form>
                         </div>
                     </div>
@@ -137,6 +140,11 @@
         <div class="grid gap-1">
             <div class="mb-1 flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 text-sm font-bold"><span>{{ __('storefront.language') }}</span><span class="flex gap-1">@foreach (['id' => 'ID', 'en' => 'EN'] as $locale => $label)<a href="{{ route('locale.switch', ['locale' => $locale, 'redirect' => request()->getRequestUri()]) }}" class="rounded-md px-2 py-1 {{ app()->getLocale() === $locale ? 'bg-blue-900 text-white' : 'bg-slate-100' }}" lang="{{ $locale }}" hreflang="{{ $locale }}" @if(app()->getLocale() === $locale) aria-current="true" @endif>{{ $label }}</a>@endforeach</span></div>
             <a href="{{ route('frontend.kategori') }}" class="flex min-h-11 items-center justify-between rounded-lg bg-slate-50 px-3 text-sm font-bold text-slate-900 hover:bg-slate-100"><span class="flex items-center gap-3"><i class="fi fi-rr-apps" aria-hidden="true"></i>{{ __('storefront.all_categories') }}</span><i class="fi fi-rr-angle-small-right" aria-hidden="true"></i></a>
+            @auth
+                @if($authUser->canAccessAdminPanel())
+                    <a href="{{ route('pages.index') }}" class="flex min-h-11 items-center gap-3 rounded-lg bg-blue-50 px-3 text-sm font-bold text-blue-900 hover:bg-blue-100"><i class="fi fi-rr-dashboard" aria-hidden="true"></i>{{ __('storefront.admin_panel') }}</a>
+                @endif
+            @endauth
             <a href="{{ route('frontend.index') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold hover:bg-slate-100">{{ __('storefront.home') }}</a>
             <a href="{{ route('frontend.kategori') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold hover:bg-slate-100">{{ __('storefront.products') }}</a>
             <a href="{{ route('frontend.flash-sale') }}" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-bold hover:bg-slate-100">{{ __('storefront.promotion') }}</a>
