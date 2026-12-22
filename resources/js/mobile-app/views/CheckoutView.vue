@@ -2,6 +2,7 @@
 import { computed, inject, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MobileCatalogState from '../components/MobileCatalogState.vue';
+import MobileGuestShippingForm from '../components/MobileGuestShippingForm.vue';
 import { prepareCsrf, request } from '../services/api';
 import { useCommerceStore } from '../stores/commerce';
 import { trackMobileEvent } from '../services/telemetry';
@@ -15,6 +16,20 @@ const loading = ref(true);
 const submitting = ref(false);
 const error = ref('');
 const addressId = ref(null);
+// "Beli Sekarang" memakai satu produk dari session, bukan isi keranjang. Tamu selalu lewat jalur ini.
+const buyNow = computed(() => route.query.source === 'buy_now');
+const isGuest = computed(() => Boolean(checkout.value?.is_guest));
+const guest = ref({ data: {}, issue: 'Lengkapi data penerima dan alamat.' });
+const loginRequired = ref(false);
+const loginRoute = computed(() => ({ name: 'login', query: { return: route.fullPath } }));
+const productRoute = computed(() => (route.query.product
+    ? { name: 'product', params: { slug: String(route.query.product) } }
+    : { name: 'categories' }));
+const itemSource = (group) => (buyNow.value ? { source: 'buy_now' } : { cart_ids: group.cart_ids });
+const destination = () => (isGuest.value
+    ? { shipping_destination_id: guest.value.data.shipping_destination_id }
+    : { address_id: Number(addressId.value) });
+const hasDestination = () => Boolean(isGuest.value ? guest.value.data.shipping_destination_id : addressId.value);
 const paymentMethod = ref('manual');
 const shipping = reactive({});
 const selectedShipping = reactive({});
@@ -39,7 +54,8 @@ const taxInvoiceValid = computed(() => {
 });
 const submitBlocker = computed(() => {
     if (!checkout.value?.groups.length) return '';
-    if (!addressId.value) return 'Pilih alamat penerima terlebih dahulu.';
+    if (isGuest.value && guest.value.issue) return guest.value.issue;
+    if (!isGuest.value && !addressId.value) return 'Pilih alamat penerima terlebih dahulu.';
     if (!checkout.value.groups.every((group) => selectedShipping[group.company_id])) return 'Pilih metode pengiriman terlebih dahulu.';
     if (!taxInvoiceValid.value) return usesNewTaxProfile.value ? 'Lengkapi data faktur pajak.' : 'Pilih profil pajak untuk faktur pajak.';
 
@@ -56,6 +72,8 @@ const taxInvoicePayload = () => {
     if (!invoiceRequested.value) return { requested: false };
     if (!usesNewTaxProfile.value) return { requested: true, profile_id: Number(taxProfileId.value) };
 
+    if (isGuest.value) return { requested: true, ...taxForm, save_profile: false };
+
     return { requested: true, ...taxForm, set_default_profile: taxForm.save_profile && !checkout.value?.tax_profiles.length };
 };
 const orderKey = (companyId) => {
@@ -68,7 +86,7 @@ const load = async () => {
     loading.value = true;
     error.value = '';
     try {
-        const response = await request(`${config.apiBase}/checkout`);
+        const response = await request(`${config.apiBase}/checkout${buyNow.value ? '?source=buy_now' : ''}`);
         checkout.value = response.data;
         addressId.value ||= response.data.addresses.find((item) => item.is_primary)?.id || response.data.addresses[0]?.id || null;
         taxProfileId.value ||= response.data.tax_profiles.find((item) => item.is_default)?.id
@@ -84,8 +102,8 @@ const load = async () => {
 const shippingRequests = {};
 const loadShipping = async (group) => {
     const companyId = group.company_id;
-    if (!addressId.value) {
-        shippingErrors[companyId] = 'Pilih atau tambah alamat penerima terlebih dahulu.';
+    if (!hasDestination()) {
+        shippingErrors[companyId] = isGuest.value ? 'Lengkapi wilayah tujuan untuk melihat ongkos kirim.' : 'Pilih atau tambah alamat penerima terlebih dahulu.';
         return;
     }
     const requestId = (shippingRequests[companyId] || 0) + 1;
@@ -97,7 +115,7 @@ const loadShipping = async (group) => {
     try {
         const response = await request(`${config.apiBase}/checkout/shipping-options`, {
             method: 'POST',
-            body: { company_id: companyId, cart_ids: group.cart_ids, address_id: Number(addressId.value) },
+            body: { company_id: companyId, ...itemSource(group), ...destination() },
         });
         if (shippingRequests[companyId] !== requestId) return;
         shipping[companyId] = response.data || [];
@@ -112,6 +130,17 @@ const loadShipping = async (group) => {
 };
 
 const refreshShipping = () => checkout.value?.groups.forEach(loadShipping);
+// Wilayah tujuan tamu berubah: ongkir lama tidak berlaku lagi.
+const onGuestDestination = (destinationId) => {
+    if (destinationId) return refreshShipping();
+    checkout.value?.groups.forEach(({ company_id: companyId }) => {
+        shippingRequests[companyId] = (shippingRequests[companyId] || 0) + 1;
+        shippingLoading[companyId] = false;
+        shippingErrors[companyId] = '';
+        shipping[companyId] = [];
+        selectedShipping[companyId] = '';
+    });
+};
 
 const applyCoupon = async (group) => {
     const companyId = group.company_id;
@@ -121,7 +150,7 @@ const applyCoupon = async (group) => {
     try {
         await request(`${config.apiBase}/checkout/coupon`, {
             method: 'POST',
-            body: { company_id: companyId, cart_ids: group.cart_ids, code: coupons[companyId] || '' },
+            body: { company_id: companyId, ...itemSource(group), code: coupons[companyId] || '' },
         });
         await load();
         refreshShipping();
@@ -136,6 +165,7 @@ const submit = async () => {
     if (!canSubmit.value) return;
     submitting.value = true;
     error.value = '';
+    loginRequired.value = false;
     try {
         await prepareCsrf();
         const orders = [];
@@ -145,8 +175,8 @@ const submit = async () => {
                 headers: { 'Idempotency-Key': orderKey(group.company_id) },
                 body: {
                     company_id: group.company_id,
-                    cart_ids: group.cart_ids,
-                    address_id: Number(addressId.value),
+                    ...itemSource(group),
+                    ...(isGuest.value ? guest.value.data : { address_id: Number(addressId.value) }),
                     shipping_quote_token: selectedShipping[group.company_id],
                     checkout_version: group.checkout_version,
                     payment_method: paymentMethod.value,
@@ -160,6 +190,7 @@ const submit = async () => {
         await router.replace({ name: 'payment', params: { orderId: orders[0] }, query: orders.length > 1 ? { other: orders.slice(1).join(',') } : {} });
     } catch (exception) {
         trackMobileEvent('checkout_validation_failed', { status: String(exception.status || 0), step: 'order_create', outcome: 'failed' }, route.name);
+        loginRequired.value = Boolean(exception.requiresLogin);
         error.value = exception.errors?.checkout_version?.[0] || exception.message;
         if (exception.status === 422) await load();
         document.querySelector('.mobile-checkout .mobile-alert')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -176,20 +207,26 @@ onMounted(async () => {
 
 <template>
     <section class="mobile-screen mobile-checkout" aria-labelledby="mobile-route-heading">
-        <RouterLink :to="{ name: 'cart' }" class="mobile-back-link">← Keranjang</RouterLink>
+        <RouterLink v-if="buyNow" :to="productRoute" class="mobile-back-link">← Produk</RouterLink>
+        <RouterLink v-else :to="{ name: 'cart' }" class="mobile-back-link">← Keranjang</RouterLink>
         <span class="mobile-eyebrow">Konfirmasi pesanan</span>
         <h1 id="mobile-route-heading" tabindex="-1">Checkout</h1>
-        <p v-if="error" class="mobile-alert" role="alert">{{ error }}</p>
+        <p v-if="error" class="mobile-alert" role="alert">{{ error }} <RouterLink v-if="loginRequired" :to="loginRoute">Masuk ke akun</RouterLink></p>
         <div v-if="loading" class="mobile-skeleton-list" aria-busy="true"><span v-for="item in 4" :key="item"></span></div>
-        <MobileCatalogState v-else-if="!checkout?.groups.length" title="Tidak ada item untuk checkout" message="Keranjang Anda kosong atau perlu diperbarui." />
+        <MobileCatalogState v-else-if="!checkout?.groups.length" title="Tidak ada item untuk checkout" :message="buyNow ? 'Pilih produk lalu tekan Beli Sekarang.' : 'Keranjang Anda kosong atau perlu diperbarui.'" />
         <template v-else>
-            <fieldset class="mobile-checkout-card">
+            <fieldset v-if="isGuest" class="mobile-checkout-card">
+                <legend>1. Data pengiriman</legend>
+                <p class="mobile-guest-note">Checkout tanpa akun. Sudah punya akun? <RouterLink :to="loginRoute">Masuk</RouterLink> untuk memakai alamat tersimpan dan poin.</p>
+                <MobileGuestShippingForm v-model="guest" @destination-change="onGuestDestination" />
+            </fieldset>
+            <fieldset v-else class="mobile-checkout-card">
                 <legend>1. Alamat penerima</legend>
                 <label v-for="address in checkout.addresses" :key="address.id" class="mobile-choice-row">
                     <input v-model="addressId" type="radio" :value="address.id" @change="refreshShipping" />
                     <span><strong>{{ address.label }} · {{ address.recipient_name }}</strong><small>{{ address.address_line }}, {{ address.district }}, {{ address.city }}</small></span>
                 </label>
-                <RouterLink :to="{ name: 'checkout-address-new' }" class="mobile-secondary-button mobile-button-link">Tambah Alamat</RouterLink>
+                <RouterLink :to="{ name: 'checkout-address-new', query: buyNow ? { return: 'buy_now' } : {} }" class="mobile-secondary-button mobile-button-link">Tambah Alamat</RouterLink>
             </fieldset>
 
             <article v-for="group in checkout.groups" :key="group.company_id" class="mobile-checkout-card">
@@ -216,13 +253,13 @@ onMounted(async () => {
                 <select v-model="paymentMethod" aria-label="Metode pembayaran"><option value="manual">Transfer manual</option><option value="qris">QRIS</option><option value="bca">Virtual Account BCA</option><option value="bni">Virtual Account BNI</option><option value="bri">Virtual Account BRI</option><option value="mandiri">Virtual Account Mandiri</option><option value="cimb">Virtual Account CIMB</option></select>
                 <label class="mobile-choice-row"><input v-model="invoiceRequested" type="checkbox" /><span><strong>Minta faktur pajak</strong></span></label>
                 <template v-if="invoiceRequested">
-                    <select v-model="taxProfileId" aria-label="Profil pajak" required><option :value="null" disabled>Pilih profil pajak</option><option v-for="profile in checkout.tax_profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ profile.number }}</option><option :value="newTaxProfile">+ Isi data pajak baru</option></select>
+                    <select v-if="!isGuest" v-model="taxProfileId" aria-label="Profil pajak" required><option :value="null" disabled>Pilih profil pajak</option><option v-for="profile in checkout.tax_profiles" :key="profile.id" :value="profile.id">{{ profile.name }} · {{ profile.number }}</option><option :value="newTaxProfile">+ Isi data pajak baru</option></select>
                     <div v-if="usesNewTaxProfile" class="mobile-tax-form">
                         <label>Nama wajib pajak<input v-model="taxForm.taxpayer_name" type="text" maxlength="255" autocomplete="organization" required /></label>
                         <label>NPWP / NIK<input v-model="taxForm.taxpayer_number" type="text" inputmode="numeric" maxlength="32" required /></label>
                         <label>Alamat NPWP<textarea v-model="taxForm.taxpayer_address" rows="2" maxlength="2000" required></textarea></label>
                         <label>Email faktur<input v-model="taxForm.taxpayer_email" type="email" maxlength="255" autocomplete="email" required /></label>
-                        <label class="mobile-choice-row"><input v-model="taxForm.save_profile" type="checkbox" /><span><strong>Simpan sebagai profil pajak</strong></span></label>
+                        <label v-if="!isGuest" class="mobile-choice-row"><input v-model="taxForm.save_profile" type="checkbox" /><span><strong>Simpan sebagai profil pajak</strong></span></label>
                     </div>
                 </template>
             </fieldset>

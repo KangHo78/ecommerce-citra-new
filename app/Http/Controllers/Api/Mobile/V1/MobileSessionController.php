@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Mobile\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Transaction;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -86,18 +87,38 @@ class MobileSessionController extends Controller
                 },
             ],
             'password' => ['required', 'confirmed', Password::min(6)],
+            'checkout_order' => ['nullable', 'string', 'max:100'],
             'return_url' => ['nullable', 'string', 'max:2048', 'regex:#^/app(?:/.*)?$#'],
         ]);
 
-        $user = DB::transaction(fn () => User::query()->create([
-            'name' => trim($validated['name']),
-            'email' => strtolower(trim($validated['email'])),
-            'password' => $validated['password'],
-            'role' => 'user',
-        ]));
+        $email = strtolower(trim($validated['email']));
+        $claimableOrders = $this->claimableGuestOrders($request, (string) ($validated['checkout_order'] ?? ''), $email);
+
+        $user = DB::transaction(function () use ($validated, $email, $claimableOrders) {
+            $user = User::query()->create([
+                'name' => trim($validated['name']),
+                'email' => $email,
+                'password' => $validated['password'],
+                'role' => 'user',
+            ]);
+
+            if ($claimableOrders !== []) {
+                Transaction::query()
+                    ->whereNull('user_id')
+                    ->where('source', Transaction::SOURCE_CHECKOUT)
+                    ->whereIn('order_id', $claimableOrders)
+                    ->whereRaw('LOWER(manual_customer_email) = ?', [$email])
+                    ->update(['user_id' => $user->id]);
+            }
+
+            return $user;
+        });
 
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
+        if ($claimableOrders !== []) {
+            $request->session()->forget(['guest_owned_orders', 'verified_orders']);
+        }
 
         return response()->json([
             'data' => [
@@ -114,6 +135,40 @@ class MobileSessionController extends Controller
         $request->session()->regenerateToken();
 
         return response()->json(null, 204);
+    }
+
+    /**
+     * Pesanan tamu milik sesi ini yang boleh dipindah ke akun baru (aturan sama dengan AuthController::register).
+     *
+     * @return array<int, string>
+     */
+    private function claimableGuestOrders(Request $request, string $orderId, string $email): array
+    {
+        $orderId = strtoupper(trim($orderId));
+        if ($orderId === '') {
+            return [];
+        }
+
+        $sessionOrders = array_values(array_unique([
+            ...(array) $request->session()->get('guest_owned_orders', []),
+            ...(array) $request->session()->get('verified_orders', []),
+        ]));
+        $transaction = in_array($orderId, $sessionOrders, true)
+            ? Transaction::query()
+                ->whereNull('user_id')
+                ->where('source', Transaction::SOURCE_CHECKOUT)
+                ->where('order_id', $orderId)
+                ->first()
+            : null;
+
+        if (! $transaction) {
+            throw ValidationException::withMessages(['checkout_order' => 'Sesi checkout tidak valid. Buka kembali halaman pesanan Anda.']);
+        }
+        if (strtolower(trim((string) $transaction->manual_customer_email)) !== $email) {
+            throw ValidationException::withMessages(['email' => 'Gunakan email yang sama dengan email pemesan.']);
+        }
+
+        return $sessionOrders;
     }
 
     /** @return array{id: int, name: string, email: string}|null */

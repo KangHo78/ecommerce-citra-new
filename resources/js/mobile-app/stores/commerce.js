@@ -53,6 +53,18 @@ export const useCommerceStore = defineStore('mobile-commerce', () => {
         }
     };
 
+    const buyNow = async (productVariantId, quantity = 1) => {
+        loading.value = true;
+        try {
+            await mutate('/checkout/buy-now', {
+                method: 'POST',
+                body: { product_variant_id: productVariantId, quantity },
+            });
+        } finally {
+            loading.value = false;
+        }
+    };
+
     const updateCartItem = async (id, quantity) => {
         const response = await mutate(`/cart/items/${id}`, { method: 'PATCH', body: { quantity } });
         cart.value = response.data;
@@ -124,7 +136,7 @@ export const useCommerceStore = defineStore('mobile-commerce', () => {
 
     return {
         cart, wishlist, cartReady, wishlistReady, loading, error, isWished,
-        fetchCart, addCartItem, updateCartItem, removeCartItem, clearCart,
+        fetchCart, addCartItem, buyNow, updateCartItem, removeCartItem, clearCart,
         fetchWishlist, setWishlist, reset,
         notifications, notificationMeta, notificationsReady, wishlistCount, unreadNotifications,
         fetchNotifications, markNotificationRead, markAllNotificationsRead,

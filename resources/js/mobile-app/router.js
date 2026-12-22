@@ -55,13 +55,14 @@ const routes = [
         path: '/checkout',
         name: 'checkout',
         component: () => import('./views/CheckoutView.vue'),
-        meta: { label: 'Checkout', requiresAuth: true, hideNavigation: true },
+        // Tamu boleh checkout hanya lewat "Beli Sekarang" (?source=buy_now); keranjang tetap khusus member.
+        meta: { label: 'Checkout', allowsGuest: true, hideNavigation: true },
     },
     {
         path: '/orders/:orderId/payment',
         name: 'payment',
         component: () => import('./views/PaymentView.vue'),
-        meta: { label: 'Pembayaran', requiresAuth: true, hideNavigation: true },
+        meta: { label: 'Pembayaran', allowsGuest: true, hideNavigation: true },
     },
     {
         path: '/checkout/address/new',
@@ -154,7 +155,8 @@ export const createMobileRouter = () => {
             return true;
         }
 
-        if (to.meta.requiresAuth && !session.user) {
+        const needsLogin = to.meta.requiresAuth || (to.name === 'checkout' && to.query.source !== 'buy_now');
+        if (needsLogin && !session.user) {
             return {
                 name: 'login',
                 query: { return: to.fullPath },

@@ -84,6 +84,7 @@ const submit = async () => {
 
         <MobileGoogleButton :return-url="returnUrl" />
 
+        <a class="mobile-web-link" href="/lacak-pesanan">Beli tanpa akun? Lacak pesanan Anda</a>
         <a class="mobile-web-link" href="/login?web=1">Gunakan halaman login versi web</a>
         <RouterLink :to="{ name: 'register', query: route.query.return ? { return: route.query.return } : {} }" class="mobile-web-link">
             Belum punya akun? Daftar

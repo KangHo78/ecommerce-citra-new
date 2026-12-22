@@ -6,6 +6,7 @@ use App\Models\CheckoutAttempt;
 use App\Models\Transaction;
 use Closure;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -101,6 +102,59 @@ class CheckoutIdempotencyService
             $this->forget($userId, $key);
             throw $exception;
         }
+    }
+
+    /** Tamu tidak punya user_id untuk checkout_attempts, jadi percobaannya dicatat di cache. */
+    public function replayGuest(string $key, array $payload): ?JsonResponse
+    {
+        $attempt = Cache::get($this->guestCacheKey($key));
+        if (! is_array($attempt)) {
+            return null;
+        }
+
+        if (! hash_equals((string) $attempt['hash'], hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)))) {
+            throw ValidationException::withMessages([
+                'idempotency_key' => 'Idempotency key sudah digunakan untuk payload checkout yang berbeda.',
+            ]);
+        }
+
+        return response()->json($attempt['body'], (int) $attempt['status']);
+    }
+
+    public function executeGuest(string $key, array $payload, Closure $callback): JsonResponse
+    {
+        $lock = Cache::lock($this->guestCacheKey($key).':lock', 300);
+        if (! $lock->get()) {
+            return response()->json([
+                'code' => 'checkout_in_progress',
+                'message' => 'Checkout dengan idempotency key ini sedang diproses.',
+            ], 409);
+        }
+
+        try {
+            if ($replay = $this->replayGuest($key, $payload)) {
+                return $replay;
+            }
+
+            /** @var JsonResponse $response */
+            $response = $callback();
+            if ($response->isSuccessful()) {
+                Cache::put($this->guestCacheKey($key), [
+                    'hash' => hash('sha256', json_encode($payload, JSON_THROW_ON_ERROR)),
+                    'status' => $response->getStatusCode(),
+                    'body' => json_decode((string) $response->getContent(), true) ?? [],
+                ], now()->addDay());
+            }
+
+            return $response;
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function guestCacheKey(string $key): string
+    {
+        return 'mobile-guest-checkout:'.strtolower($key);
     }
 
     private function forget(int $userId, string $key): void

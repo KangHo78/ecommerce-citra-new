@@ -3,9 +3,14 @@ import { computed, inject, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { prepareCsrf, request } from '../services/api';
 import { trackMobileEvent } from '../services/telemetry';
+import { useSessionStore } from '../stores/session';
 
 const config = inject('mobileConfig');
 const route = useRoute();
+const session = useSessionStore();
+const account = ref({ password: '', password_confirmation: '' });
+const accountError = ref('');
+const accountCreated = ref(false);
 const payment = ref(null);
 const error = ref('');
 const loading = ref(true);
@@ -54,6 +59,18 @@ const cancel = async () => {
     } catch (exception) { error.value = exception.message; }
 };
 
+// Tamu tinggal mengisi password; nama, email, dan pesanan diambil dari checkout ini.
+const createAccount = async () => {
+    accountError.value = '';
+    try {
+        await session.register({ ...payment.value.guest, ...account.value, checkout_order: payment.value.order_id });
+        accountCreated.value = true;
+        await load();
+    } catch (exception) {
+        accountError.value = Object.values(exception.errors || {})[0]?.[0] || exception.message;
+    }
+};
+
 onMounted(load);
 onBeforeUnmount(() => window.clearTimeout(pollTimer));
 </script>
@@ -71,6 +88,18 @@ onBeforeUnmount(() => window.clearTimeout(pollTimer));
             </template>
             <template v-else><img v-if="payment.qr_url" :src="payment.qr_url" alt="QR pembayaran" class="mobile-payment-qr" /><p v-if="payment.va_number">Virtual Account {{ payment.va_bank }}</p><p v-if="payment.va_number" class="mobile-payment-code">{{ payment.va_number }}</p><button v-if="!isTerminal" type="button" class="mobile-secondary-button" @click="load(true)">Periksa Status</button></template>
             <button v-if="!isTerminal" type="button" class="mobile-clear-button" @click="cancel">Batalkan Pesanan</button><p v-if="route.query.other">Pesanan toko lain: {{ route.query.other }}</p>
+        </div>
+        <p v-if="accountCreated" class="mobile-success" role="status">Akun berhasil dibuat. Pesanan ini tersimpan di <RouterLink :to="{ name: 'orders' }">Transaksi</RouterLink>.</p>
+        <div v-if="payment?.guest && !session.user" class="mobile-checkout-card" data-testid="mobile-guest-account">
+            <h2>Simpan pesanan ini di akun Anda</h2>
+            <p class="mobile-guest-note">Akun dibuat dengan email {{ payment.guest.email }}. Anda cukup mengisi password.</p>
+            <form class="mobile-tax-form" @submit.prevent="createAccount">
+                <label>Password<input v-model="account.password" type="password" minlength="6" autocomplete="new-password" required /></label>
+                <label>Ulangi password<input v-model="account.password_confirmation" type="password" minlength="6" autocomplete="new-password" required /></label>
+                <p v-if="accountError" class="mobile-inline-error" role="alert">{{ accountError }}</p>
+                <button class="mobile-secondary-button" :disabled="session.loading">{{ session.loading ? 'Memproses…' : 'Buat Akun' }}</button>
+            </form>
+            <p class="mobile-guest-note">Tanpa akun, status pesanan tetap bisa dicek di <a :href="`/lacak-pesanan?order_id=${encodeURIComponent(payment.order_id)}`">Lacak Pesanan</a> dengan nomor pesanan dan email Anda.</p>
         </div>
     </section>
 </template>

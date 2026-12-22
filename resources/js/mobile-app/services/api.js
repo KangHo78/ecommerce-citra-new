@@ -12,12 +12,13 @@ const csrfToken = () => {
 };
 
 export class ApiError extends Error {
-    constructor(message, { status = 0, errors = {}, requestId = null } = {}) {
+    constructor(message, { status = 0, errors = {}, requestId = null, requiresLogin = false } = {}) {
         super(message);
         this.name = 'ApiError';
         this.status = status;
         this.errors = errors;
         this.requestId = requestId;
+        this.requiresLogin = requiresLogin;
     }
 }
 
@@ -41,6 +42,7 @@ const parseResponse = async (response) => {
             status: response.status,
             errors: body?.errors || {},
             requestId: response.headers.get('X-Request-ID'),
+            requiresLogin: Boolean(body?.requires_login),
         });
     }
 

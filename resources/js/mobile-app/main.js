@@ -46,7 +46,7 @@ if (root) {
         const returnPath = router.currentRoute.value.fullPath;
         session.expire();
         trackMobileEvent('session_expired', {}, router.currentRoute.value.name);
-        if (router.currentRoute.value.meta.requiresAuth) {
+        if (router.currentRoute.value.meta.requiresAuth || router.currentRoute.value.meta.allowsGuest) {
             router.replace({ name: 'login', query: { return: returnPath } });
         }
     });

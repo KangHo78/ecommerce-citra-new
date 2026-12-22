@@ -1,5 +1,5 @@
 <script setup>
-import { inject, onMounted, reactive, ref } from 'vue';
+import { computed, inject, onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { request } from '../services/api';
 
@@ -10,6 +10,10 @@ const error = ref('');
 const saving = ref(false);
 const locations = reactive({ provinces: [], cities: [], districts: [], subdistricts: [] });
 const form = reactive({ label: 'Rumah', recipient_name: '', phone_country_code: '+62', phone_number: '', province_id: null, city_id: null, district_id: null, subdistrict_id: null, province: '', city: '', district: '', subdistrict: '', postal_code: '', destination_id: null, address_line: '', is_primary: true });
+const backRoute = computed(() => {
+    if (route.query.return === 'account') return { name: 'account-addresses' };
+    return { name: 'checkout', query: route.query.return === 'buy_now' ? { source: 'buy_now' } : {} };
+});
 const itemName = (item) => String(item?.label || item?.name || '');
 const fetchLocations = async (type, query = '') => {
     const response = await request(`${config.apiBase}/checkout/locations/${type}${query}`);
@@ -36,7 +40,7 @@ const selectSubdistrict = () => {
 };
 const submit = async () => {
     saving.value = true; error.value = '';
-    try { await request(`${config.apiBase}/addresses`, { method: 'POST', body: form }); await router.replace(route.query.return === 'account' ? { name: 'account-addresses' } : { name: 'checkout' }); }
+    try { await request(`${config.apiBase}/addresses`, { method: 'POST', body: form }); await router.replace(backRoute.value); }
     catch (exception) { error.value = Object.values(exception.errors || {})[0]?.[0] || exception.message; }
     finally { saving.value = false; }
 };
@@ -45,7 +49,7 @@ onMounted(() => fetchLocations('provinces').catch((exception) => { error.value =
 
 <template>
     <section class="mobile-screen" aria-labelledby="mobile-route-heading">
-        <RouterLink :to="route.query.return === 'account' ? { name: 'account-addresses' } : { name: 'checkout' }" class="mobile-back-link">← {{ route.query.return === 'account' ? 'Alamat Tersimpan' : 'Checkout' }}</RouterLink><span class="mobile-eyebrow">Tujuan pengiriman</span><h1 id="mobile-route-heading" tabindex="-1">Tambah Alamat</h1>
+        <RouterLink :to="backRoute" class="mobile-back-link">← {{ route.query.return === 'account' ? 'Alamat Tersimpan' : 'Checkout' }}</RouterLink><span class="mobile-eyebrow">Tujuan pengiriman</span><h1 id="mobile-route-heading" tabindex="-1">Tambah Alamat</h1>
         <p v-if="error" class="mobile-alert" role="alert">{{ error }}</p>
         <form class="mobile-address-form" @submit.prevent="submit">
             <label>Label<select v-model="form.label"><option>Rumah</option><option>Kantor</option><option>Lainnya</option></select></label>

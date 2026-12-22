@@ -23,6 +23,7 @@ const loading = ref(true);
 const error = ref('');
 const shareStatus = ref('');
 const actionStatus = ref('');
+const quantity = ref(1);
 const headingElement = ref(null);
 const relatedProducts = ref([]);
 const relatedLoading = ref(false);
@@ -49,6 +50,7 @@ const formatPrice = (value) => value === null || value === undefined
 const load = async () => {
     loading.value = true;
     error.value = '';
+    quantity.value = 1;
     try {
         const response = await request(`/api/mobile/v1/products/${encodeURIComponent(route.params.slug)}`);
         product.value = response.data;
@@ -83,12 +85,28 @@ const requireLogin = async () => {
     return false;
 };
 
+const normalizeQuantity = () => {
+    quantity.value = Math.max(1, Math.floor(Number(quantity.value) || 1));
+
+    return quantity.value;
+};
+
+const buyNow = async () => {
+    actionStatus.value = '';
+    try {
+        await commerce.buyNow(selectedVariant.value.id, normalizeQuantity());
+        await router.push({ name: 'checkout', query: { source: 'buy_now', product: product.value.slug } });
+    } catch (exception) {
+        actionStatus.value = exception.message;
+    }
+};
+
 const addToCart = async () => {
     if (!await requireLogin()) return;
     actionStatus.value = '';
     try {
-        await commerce.addCartItem(selectedVariant.value.id, 1);
-        trackMobileEvent('cart_item_added', { item_count: 1 }, route.name);
+        await commerce.addCartItem(selectedVariant.value.id, normalizeQuantity());
+        trackMobileEvent('cart_item_added', { item_count: quantity.value }, route.name);
         actionStatus.value = 'Produk ditambahkan ke keranjang.';
     } catch (exception) {
         actionStatus.value = exception.message;
@@ -154,6 +172,15 @@ watch(() => route.params.slug, load, { immediate: true });
                 />
             </section>
 
+            <section class="mobile-quantity-picker" aria-label="Jumlah pembelian">
+                <span id="mobile-quantity-label">Jumlah</span>
+                <div>
+                    <button type="button" :disabled="quantity <= 1" aria-label="Kurangi jumlah" @click="quantity = Math.max(1, normalizeQuantity() - 1)">−</button>
+                    <input v-model="quantity" type="number" min="1" step="1" inputmode="numeric" aria-labelledby="mobile-quantity-label" @change="normalizeQuantity" />
+                    <button type="button" aria-label="Tambah jumlah" @click="quantity = normalizeQuantity() + 1">+</button>
+                </div>
+            </section>
+
             <section v-if="selectedVariantSpecs.length || selectedVariant?.sku" class="mobile-detail-section">
                 <h2>{{ product.variants.length > 1 ? 'Detail varian terpilih' : 'Detail produk' }}</h2>
                 <dl class="mobile-specifications">
@@ -204,12 +231,14 @@ watch(() => route.params.slug, load, { immediate: true });
             <div class="mobile-detail-action">
                 <p aria-live="polite">{{ actionStatus }}</p>
                 <div>
-                    <button type="button" class="mobile-secondary-button mobile-wishlist-toggle" :disabled="commerce.loading" :aria-pressed="commerce.isWished(product.slug)" @click="toggleWishlist">
+                    <button type="button" class="mobile-secondary-button mobile-wishlist-toggle" :disabled="commerce.loading" :aria-pressed="commerce.isWished(product.slug)" :aria-label="commerce.isWished(product.slug) ? 'Tersimpan di Wishlist' : 'Wishlist'" @click="toggleWishlist">
                         <MobileIcon name="heart" :size="18" :filled="commerce.isWished(product.slug)" />
-                        <span>{{ commerce.isWished(product.slug) ? 'Tersimpan' : 'Wishlist' }}</span>
                     </button>
-                    <button type="button" class="mobile-primary-button" :disabled="!selectedVariant?.in_stock || commerce.loading" @click="addToCart">
-                        Tambah ke Keranjang
+                    <button type="button" class="mobile-secondary-button" :disabled="!selectedVariant?.in_stock || commerce.loading" aria-label="Tambah ke Keranjang" @click="addToCart">
+                        + Keranjang
+                    </button>
+                    <button type="button" class="mobile-primary-button" :disabled="!selectedVariant?.in_stock || commerce.loading" @click="buyNow">
+                        Beli Sekarang
                     </button>
                 </div>
             </div>

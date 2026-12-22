@@ -65,7 +65,14 @@ Route::prefix('mobile/v1')
             Route::get('notifications', [MobileAccountController::class, 'notifications'])->name('notifications.index');
             Route::post('notifications/read-all', [MobileAccountController::class, 'readAllNotifications'])->name('notifications.read-all');
             Route::post('notifications/{notification}/read', [MobileAccountController::class, 'readNotification'])->whereNumber('notification')->name('notifications.read');
-            Route::middleware('throttle:'.config('mobile-spa.checkout_rate_limit').',1')->group(function () {
+        });
+
+        // Checkout: member, atau tamu yang memulai lewat "Beli Sekarang" (sama dengan storefront web).
+        // Prefix membuat hitungan limit tamu per IP tidak tercampur dengan telemetry.
+        Route::middleware('throttle:'.config('mobile-spa.checkout_rate_limit').',1,mobile-checkout')->group(function () {
+            Route::post('checkout/buy-now', [MobileCheckoutController::class, 'buyNow'])->name('checkout.buy-now');
+            Route::post('addresses', [MobileCheckoutController::class, 'storeAddress'])->middleware('auth:sanctum')->name('addresses.store');
+            Route::middleware('checkout.access')->group(function () {
                 Route::get('checkout', [MobileCheckoutController::class, 'show'])->name('checkout.show');
                 Route::post('checkout/shipping-options', [MobileCheckoutController::class, 'shippingOptions'])->name('checkout.shipping-options');
                 Route::post('checkout/coupon', [MobileCheckoutController::class, 'applyCoupon'])->name('checkout.coupon.store');
@@ -75,7 +82,6 @@ Route::prefix('mobile/v1')
                 Route::get('orders/{orderId}/payment/status', [MobileCheckoutController::class, 'paymentStatus'])->name('orders.payment.status');
                 Route::post('orders/{orderId}/cancel', [MobileCheckoutController::class, 'cancel'])->name('orders.cancel');
                 Route::post('orders/{orderId}/payment-proof', [MobileCheckoutController::class, 'uploadProof'])->name('orders.payment-proof.store');
-                Route::post('addresses', [MobileCheckoutController::class, 'storeAddress'])->name('addresses.store');
                 Route::get('checkout/locations/provinces', [MobileCheckoutController::class, 'provinces'])->name('checkout.locations.provinces');
                 Route::get('checkout/locations/cities', [MobileCheckoutController::class, 'cities'])->name('checkout.locations.cities');
                 Route::get('checkout/locations/districts', [MobileCheckoutController::class, 'districts'])->name('checkout.locations.districts');

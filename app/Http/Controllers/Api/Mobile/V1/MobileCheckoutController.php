@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers\Api\Mobile\V1;
 
+use App\Http\Controllers\CartController;
 use App\Http\Controllers\CheckoutCouponController;
+use App\Http\Controllers\Concerns\HandlesGuestCheckout;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\ManualPaymentController;
 use App\Http\Controllers\MidtransController;
 use App\Http\Controllers\RajaOngkirController;
 use App\Models\Address;
 use App\Models\Cart;
+use App\Models\Company;
 use App\Models\CompanySetting;
 use App\Models\Coupon;
 use App\Models\Transaction;
@@ -23,25 +26,39 @@ use Illuminate\Validation\ValidationException;
 
 class MobileCheckoutController extends Controller
 {
+    use HandlesGuestCheckout;
+
     public function __construct(
         private readonly CheckoutPricingService $pricing,
         private readonly CheckoutTaxCalculator $taxes,
         private readonly CheckoutIdempotencyService $idempotency,
     ) {}
 
+    /** Memulai "Beli Sekarang" untuk tamu maupun member; isi checkout disimpan di session seperti di web. */
+    public function buyNow(Request $request): JsonResponse
+    {
+        abort_unless($request->hasSession(), 419, 'Session same-origin diperlukan.');
+
+        app()->call([app(CartController::class), 'buyNow'], ['request' => $request]);
+
+        return response()->json(['ok' => true]);
+    }
+
     public function show(Request $request): JsonResponse
     {
+        $user = $request->user();
         $groups = $this->checkoutGroups($request);
 
         return response()->json([
             'data' => [
                 'groups' => $groups,
-                'addresses' => $request->user()->addresses()
+                'is_guest' => $user === null,
+                'addresses' => $user ? $user->addresses()
                     ->orderByDesc('is_primary')
                     ->latest()
                     ->get()
-                    ->map(fn (Address $address) => $this->addressData($address)),
-                'tax_profiles' => $request->user()->taxProfiles()
+                    ->map(fn (Address $address) => $this->addressData($address)) : [],
+                'tax_profiles' => $user ? $user->taxProfiles()
                     ->orderByDesc('is_default')
                     ->latest()
                     ->get()
@@ -51,8 +68,8 @@ class MobileCheckoutController extends Controller
                         'number' => (string) $profile->masked_taxpayer_number,
                         'email' => (string) $profile->taxpayer_email,
                         'is_default' => (bool) $profile->is_default,
-                    ]),
-                'point_balance' => (int) $request->user()->point_balance,
+                    ]) : [],
+                'point_balance' => (int) $user?->point_balance,
                 'payment_methods' => ['manual', 'bca', 'bni', 'bri', 'mandiri', 'cimb', 'qris'],
             ],
         ]);
@@ -62,21 +79,27 @@ class MobileCheckoutController extends Controller
     {
         $validated = $request->validate([
             'company_id' => ['required', 'integer'],
-            'cart_ids' => ['required', 'array', 'min:1'],
-            'cart_ids.*' => ['integer'],
-            'address_id' => ['required', 'integer'],
+            ...$this->itemRules($request),
+            ...($request->user()
+                ? ['address_id' => ['required', 'integer']]
+                : ['shipping_destination_id' => ['required', 'integer', 'min:1']]),
         ]);
-        $address = Address::query()
-            ->where('user_id', $request->user()->id)
-            ->whereKey($validated['address_id'])
-            ->firstOrFail();
-        if ((int) $address->destination_id < 1) {
-            throw ValidationException::withMessages(['address_id' => 'Alamat belum memiliki tujuan pengiriman yang valid.']);
+        if ($request->user()) {
+            $address = Address::query()
+                ->where('user_id', $request->user()->id)
+                ->whereKey($validated['address_id'])
+                ->firstOrFail();
+            $destinationId = (int) $address->destination_id;
+            if ($destinationId < 1) {
+                throw ValidationException::withMessages(['address_id' => 'Alamat belum memiliki tujuan pengiriman yang valid.']);
+            }
+        } else {
+            $destinationId = (int) $validated['shipping_destination_id'];
         }
 
-        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids']);
+        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids'] ?? []);
         $request->merge([
-            'destination_id' => (int) $address->destination_id,
+            'destination_id' => $destinationId,
             'company_id' => $group['company_id'],
             'items' => json_encode($group['request_items'], JSON_THROW_ON_ERROR),
         ]);
@@ -88,11 +111,10 @@ class MobileCheckoutController extends Controller
     {
         $validated = $request->validate([
             'company_id' => ['required', 'integer'],
-            'cart_ids' => ['required', 'array', 'min:1'],
-            'cart_ids.*' => ['integer'],
+            ...$this->itemRules($request),
             'code' => ['required', 'string', 'max:50'],
         ]);
-        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids']);
+        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids'] ?? []);
         $request->merge(['subtotal' => $group['subtotal']]);
 
         return app()->call([app(CheckoutCouponController::class), 'apply'], ['request' => $request]);
@@ -109,9 +131,8 @@ class MobileCheckoutController extends Controller
     {
         $validated = $request->validate([
             'company_id' => ['required', 'integer'],
-            'cart_ids' => ['required', 'array', 'min:1'],
-            'cart_ids.*' => ['integer'],
-            'address_id' => ['required', 'integer'],
+            ...$this->itemRules($request),
+            ...($request->user() ? ['address_id' => ['required', 'integer']] : $this->guestCheckoutRules($request)),
             'shipping_quote_token' => ['required', 'string'],
             'checkout_version' => ['required', 'string', 'size:64'],
             'payment_method' => ['required', Rule::in(['manual', 'bca', 'bni', 'bri', 'mandiri', 'cimb', 'qris'])],
@@ -132,34 +153,42 @@ class MobileCheckoutController extends Controller
         }
 
         $payloadHash = collect($validated)->except('checkout_version')->all();
-        $replay = $this->idempotency->replay((int) $request->user()->id, $key, $payloadHash);
+        $user = $request->user();
+        $replay = $user
+            ? $this->idempotency->replay((int) $user->id, $key, $payloadHash)
+            : $this->idempotency->replayGuest($key, $payloadHash);
         if ($replay) {
             return $replay;
         }
 
-        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids']);
+        $buyNow = $this->isBuyNow($request);
+        $group = $this->resolveGroup($request, (int) $validated['company_id'], $validated['cart_ids'] ?? []);
         if (! hash_equals($group['checkout_version'], $validated['checkout_version'])) {
             throw ValidationException::withMessages([
                 'checkout_version' => 'Harga, stok, atau isi keranjang berubah. Tinjau ulang checkout sebelum melanjutkan.',
             ]);
         }
-        $address = Address::query()
-            ->where('user_id', $request->user()->id)
-            ->whereKey($validated['address_id'])
-            ->firstOrFail();
+        $address = $user
+            ? Address::query()
+                ->where('user_id', $user->id)
+                ->whereKey($validated['address_id'])
+                ->firstOrFail()
+            : null;
 
-        return $this->idempotency->execute((int) $request->user()->id, $key, $payloadHash, function () use ($request, $validated, $group, $address) {
+        $createOrder = function () use ($request, $validated, $group, $address, $buyNow, $user) {
             $coupons = (array) session('checkout_coupon', []);
-            session([
-                'checkout' => [
-                    'source' => 'cart_selected',
-                    'cart_ids' => $group['cart_ids'],
-                ],
-            ]);
+            if (! $buyNow) {
+                session([
+                    'checkout' => [
+                        'source' => 'cart_selected',
+                        'cart_ids' => $group['cart_ids'],
+                    ],
+                ]);
+            }
             $request->merge([
                 'items' => $group['request_items'],
                 'company_id' => $group['company_id'],
-                'address_id' => (int) $address->id,
+                'address_id' => $address?->id,
                 'shipping_cost' => 0,
                 'shipping_label' => '',
                 'shipping_quote_token' => $validated['shipping_quote_token'],
@@ -174,16 +203,22 @@ class MobileCheckoutController extends Controller
             }
 
             if ($response->isSuccessful()) {
-                Cart::query()
-                    ->where('user_id', $request->user()->id)
-                    ->whereIn('id', $group['cart_ids'])
-                    ->delete();
+                if ($user && ! $buyNow) {
+                    Cart::query()
+                        ->where('user_id', $user->id)
+                        ->whereIn('id', $group['cart_ids'])
+                        ->delete();
+                }
                 unset($coupons[$group['company_id']]);
                 session(['checkout_coupon' => $coupons]);
             }
 
             return $response;
-        });
+        };
+
+        return $user
+            ? $this->idempotency->execute((int) $user->id, $key, $payloadHash, $createOrder)
+            : $this->idempotency->executeGuest($key, $payloadHash, $createOrder);
     }
 
     public function payment(Request $request, string $orderId): JsonResponse
@@ -271,8 +306,49 @@ class MobileCheckoutController extends Controller
         return response()->json(['data' => $this->paymentData($transaction->fresh())]);
     }
 
+    /** Tamu selalu "Beli Sekarang"; member memakainya hanya bila diminta, selain itu checkout dari keranjang. */
+    private function isBuyNow(Request $request): bool
+    {
+        return ! $request->user() || $request->input('source') === 'buy_now';
+    }
+
+    /** @return array<int, array{productVariantId: int, qty: int, companyId: int}> */
+    private function buyNowItems(): array
+    {
+        if (session('checkout.source') !== 'buy_now') {
+            return [];
+        }
+
+        return collect(session('checkout.items', []))
+            ->map(fn ($item) => [
+                'productVariantId' => (int) ($item['productVariantId'] ?? 0),
+                'qty' => max(1, (int) ($item['qty'] ?? 1)),
+                'companyId' => (int) ($item['companyId'] ?? 0),
+            ])
+            ->values()
+            ->all();
+    }
+
+    private function itemRules(Request $request): array
+    {
+        return [
+            'source' => ['nullable', Rule::in(['cart', 'buy_now'])],
+            'cart_ids' => $this->isBuyNow($request) ? ['nullable', 'array'] : ['required', 'array', 'min:1'],
+            'cart_ids.*' => ['integer'],
+        ];
+    }
+
     private function checkoutGroups(Request $request): array
     {
+        if ($this->isBuyNow($request)) {
+            return collect($this->buyNowItems())
+                ->pluck('companyId')
+                ->unique()
+                ->map(fn (int $companyId) => $this->resolveGroup($request, $companyId, []))
+                ->values()
+                ->all();
+        }
+
         $rows = Cart::query()
             ->with('productVariant.product.company')
             ->where('user_id', $request->user()->id)
@@ -289,6 +365,24 @@ class MobileCheckoutController extends Controller
 
     private function resolveGroup(Request $request, int $companyId, array $cartIds): array
     {
+        if ($this->isBuyNow($request)) {
+            $items = collect($this->buyNowItems());
+            if ($items->isEmpty() || $items->contains(fn (array $item) => $item['companyId'] !== $companyId)) {
+                throw ValidationException::withMessages(['items' => 'Sesi Beli Sekarang sudah berakhir. Pilih produk kembali.']);
+            }
+            $company = Company::query()->whereKey($companyId)->where('is_active', true)->first();
+            if (! $company) {
+                throw ValidationException::withMessages(['items' => 'Toko produk ini sudah tidak aktif.']);
+            }
+
+            return $this->groupData(
+                $request,
+                $company,
+                [],
+                $items->map(fn (array $item) => ['productVariantId' => $item['productVariantId'], 'qty' => $item['qty']])->all(),
+            );
+        }
+
         $rows = Cart::query()
             ->with('productVariant.product.company')
             ->where('user_id', $request->user()->id)
@@ -305,9 +399,24 @@ class MobileCheckoutController extends Controller
             'productVariantId' => (int) $cart->product_variant_id,
             'qty' => (int) $cart->quantity,
         ])->all();
+
+        return $this->groupData(
+            $request,
+            $rows->first()->productVariant->product->company,
+            $rows->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            $requestItems,
+        );
+    }
+
+    private function groupData(Request $request, Company $company, array $cartIds, array $requestItems): array
+    {
+        $companyId = (int) $company->id;
         $pricing = $this->pricing->resolve($requestItems, $companyId);
         $couponCode = (string) data_get(session('checkout_coupon', []), $companyId.'.code', '');
         $coupon = $couponCode !== '' ? Coupon::query()->where('company_id', $companyId)->where('normalized_code', Coupon::normalizeCode($couponCode))->first() : null;
+        if (! $request->user() && $coupon?->is_member_only) {
+            $coupon = null;
+        }
         $discount = $coupon && $coupon->isUsableFor($pricing['subtotal']) ? $coupon->discountFor($pricing['subtotal']) : 0;
         $tax = $this->taxes->calculate($pricing['subtotal'], $discount, 0, companyId: $companyId);
         $version = hash('sha256', json_encode([
@@ -324,8 +433,8 @@ class MobileCheckoutController extends Controller
 
         return [
             'company_id' => $companyId,
-            'company_name' => (string) $rows->first()->productVariant->product->company->name,
-            'cart_ids' => $rows->pluck('id')->map(fn ($id) => (int) $id)->values()->all(),
+            'company_name' => (string) $company->name,
+            'cart_ids' => $cartIds,
             'request_items' => $requestItems,
             'items' => $pricing['items'],
             'subtotal' => $pricing['subtotal'],
@@ -343,8 +452,19 @@ class MobileCheckoutController extends Controller
     {
         return Transaction::query()
             ->with('company')
-            ->where('user_id', $request->user()->id)
             ->where('order_id', $orderId)
+            ->where(function ($query) use ($request) {
+                // Pesanan tamu hanya terbuka dari sesi yang membuatnya / sudah verifikasi email di Lacak Pesanan.
+                $query->where(fn ($guest) => $guest
+                    ->whereNull('user_id')
+                    ->whereIn('order_id', [
+                        ...(array) session('guest_owned_orders', []),
+                        ...(array) session('verified_orders', []),
+                    ]));
+                if ($request->user()) {
+                    $query->orWhere('user_id', $request->user()->id);
+                }
+            })
             ->firstOrFail();
     }
 
@@ -362,6 +482,10 @@ class MobileCheckoutController extends Controller
             'qr_url' => (string) ($transaction->payment_qr_url ?? ''),
             'expires_at' => $transaction->expires_at?->toIso8601String(),
             'proof_uploaded' => filled($transaction->payment_proof_path),
+            // Dipakai tawaran "buat akun" sesudah checkout tamu (null untuk pesanan member).
+            'guest' => $transaction->user_id === null
+                ? ['name' => (string) $transaction->manual_customer_name, 'email' => (string) $transaction->manual_customer_email]
+                : null,
             'manual_payment' => (string) $transaction->payment_type === 'manual_transfer'
                 ? CompanySetting::manualPayment((int) $transaction->company_id)
                 : null,

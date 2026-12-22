@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -44,7 +45,8 @@ return Application::configure(basePath: dirname(__DIR__))
         // Open Catalog API: selalu balas JSON bersih & konsisten (tanpa stack
         // trace / nama model internal), baik saat debug maupun produksi.
         $exceptions->render(function (Throwable $e, $request) {
-            if (! $request->is('api/*')) {
+            // HttpResponseException sudah membawa respons JSON final (mis. 409 email tamu terdaftar).
+            if (! $request->is('api/*') || $e instanceof HttpResponseException) {
                 return null;
             }
 
