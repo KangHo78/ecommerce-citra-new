@@ -76,19 +76,26 @@ class StorefrontPerformanceFoundationTest extends TestCase
             'slug' => 'perkakas',
             'image' => 'categories/perkakas.png',
         ]);
-        CategoryDetail::query()->create([
+        $kunci = CategoryDetail::query()->create([
             'main_category_id' => $parent->id,
             'name' => 'Kunci',
             'slug' => 'kunci',
         ]);
+        // Navigasi hanya memuat kategori yang berisi produk tampil; kategori kosong disembunyikan.
+        MainCategory::query()->create(['name' => 'Kategori Kosong', 'slug' => 'kategori-kosong']);
+        Product::query()->create(['name' => 'Kunci Ring', 'slug' => 'kunci-ring', 'status' => 'active',
+            'main_category_id' => $parent->id, 'category_detail_id' => $kunci->id]);
+        $this->assertSame(['Perkakas'], array_column($service->megaCategories(), 'name'));
         $this->assertSame(asset('storage/categories/perkakas.png'), $service->megaCategories()[0]['imageUrl']);
         $this->assertSame('Kunci', $service->megaCategories()[0]['columns'][0]['items'][0]['name']);
 
-        CategoryDetail::query()->create([
+        $bor = CategoryDetail::query()->create([
             'main_category_id' => $parent->id,
             'name' => 'Bor',
             'slug' => 'bor',
         ]);
+        Product::query()->create(['name' => 'Mata Bor', 'slug' => 'mata-bor', 'status' => 'active',
+            'main_category_id' => $parent->id, 'category_detail_id' => $bor->id]);
 
         $items = collect($service->megaCategories()[0]['columns'])->pluck('items')->flatten(1)->pluck('name');
         $this->assertTrue($items->contains('Bor'));

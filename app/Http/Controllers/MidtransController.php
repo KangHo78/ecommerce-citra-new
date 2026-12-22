@@ -369,6 +369,7 @@ class MidtransController extends Controller
                 'taxable_amount' => $tax['taxable_amount'],
                 'tax_amount' => $tax['tax_amount'],
                 'shipping_label' => $shippingQuote['label'],
+                'pickup_location_code' => $shippingQuote['pickup_location_code'],
                 'items' => $displayItems,
                 'method_label' => strtoupper($validated['payment_method']),
                 'va_number' => $vaNumber,
@@ -1004,6 +1005,8 @@ class MidtransController extends Controller
                 'tax_amount' => $taxAmount,
                 'grand_total' => $grandTotal,
                 'shipping_label' => (string) ($payment['shipping_label'] ?? ''),
+                // Ambil sendiri: gudang ERP dari token quote (ErpOrderSync mengirim SO fulfillment pickup ke gudang itu).
+                ...(! empty($payment['pickup_location_code']) ? ['shipping_type' => 'ambil_sendiri', 'pickup_location_code' => (string) $payment['pickup_location_code']] : []),
                 'shipping_recipient_name' => (string) ($snapshot['shipping_recipient_name'] ?? ''),
                 'shipping_phone' => (string) ($snapshot['shipping_phone'] ?? ''),
                 'shipping_address_line' => (string) ($snapshot['shipping_address_line'] ?? ''),

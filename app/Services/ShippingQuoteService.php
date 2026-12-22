@@ -16,6 +16,7 @@ class ShippingQuoteService
         int $weightGrams,
         int $cost,
         string $label,
+        ?string $pickupLocationCode = null,
     ): string {
         return Crypt::encryptString(json_encode([
             'version' => 1,
@@ -25,11 +26,13 @@ class ShippingQuoteService
             'weight_grams' => $weightGrams,
             'cost' => max(0, $cost),
             'label' => mb_substr(trim($label), 0, 100),
+            // Ambil sendiri: kode gudang ERP tempat pesanan diambil (null = dikirim ekspedisi).
+            'pickup_location_code' => $pickupLocationCode !== null && trim($pickupLocationCode) !== '' ? mb_substr(trim($pickupLocationCode), 0, 30) : null,
             'expires_at' => now()->addMinutes(15)->timestamp,
         ], JSON_THROW_ON_ERROR));
     }
 
-    /** @return array{cost: int, label: string} */
+    /** @return array{cost: int, label: string, pickup_location_code: ?string} */
     public function verify(
         string $token,
         int $companyId,
@@ -72,9 +75,12 @@ class ShippingQuoteService
             ]);
         }
 
+        $pickup = trim((string) ($quote['pickup_location_code'] ?? ''));
+
         return [
             'cost' => (int) $quote['cost'],
             'label' => (string) $quote['label'],
+            'pickup_location_code' => $pickup !== '' ? $pickup : null,
         ];
     }
 }

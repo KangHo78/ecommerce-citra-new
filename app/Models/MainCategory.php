@@ -14,6 +14,17 @@ class MainCategory extends Model
         return $this->hasMany(CategoryDetail::class);
     }
 
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class);
+    }
+
+    /** Kategori yang punya produk tampil di toko (kategori kosong/lama tidak ditampilkan; ERP jadi patokan). */
+    public function scopeWithStorefrontProducts($query)
+    {
+        return $query->whereHas('products', fn ($q) => $q->storefrontVisible());
+    }
+
     public function diagramAreas(): HasMany
     {
         return $this->hasMany(MainCategoryDiagramArea::class)->orderBy('id');

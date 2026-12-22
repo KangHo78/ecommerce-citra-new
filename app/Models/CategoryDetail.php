@@ -20,6 +20,12 @@ class CategoryDetail extends Model
         return $this->hasMany(Product::class);
     }
 
+    /** Detail kategori yang punya produk tampil di toko. */
+    public function scopeWithStorefrontProducts($query)
+    {
+        return $query->whereHas('products', fn ($q) => $q->storefrontVisible());
+    }
+
     public function specificationTemplate(): BelongsTo
     {
         return $this->belongsTo(SpecificationTemplate::class);

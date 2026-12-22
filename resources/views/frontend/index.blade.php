@@ -340,6 +340,10 @@
                 background-position: -200% 0;
             }
         }
+
+        /* Section Material: chip aktif = material yang sedang menyaring daftar produk. */
+        .home-material-chip:hover { border-color: #60a5fa; color: #1d4ed8; }
+        .home-material-chip[aria-pressed="true"] { border-color: #2563eb; background-color: #2563eb; color: #fff; }
     </style>
 @endsection
 @section('content')
@@ -577,8 +581,37 @@
         </section>
     @endif
 
+    @php
+        $homeMaterialKey = collect($homeVariantFacets ?? [])->keys()->first(
+            fn ($key) => $key === 'material' || mb_strtolower(trim((string) ($homeVariantFacets[$key]['label'] ?? ''))) === 'material'
+        );
+        $homeMaterials = collect($homeMaterialKey ? ($homeVariantFacets[$homeMaterialKey]['values'] ?? []) : [])
+            ->sort(fn ($a, $b) => strnatcasecmp((string) $a, (string) $b));
+    @endphp
+    @if ($homeMaterials->isNotEmpty())
+        <!-- MATERIAL SECTION: klik material = saring daftar produk di bawah -->
+        <section id="homeMaterialSection" class="max-w-7xl mx-auto px-4 sm:px-6 py-6" aria-labelledby="homeMaterialTitle">
+            <div class="mb-4 flex items-center gap-3">
+                <div class="ec-section-marker"></div>
+                <div>
+                    <h2 id="homeMaterialTitle" class="text-xl sm:text-2xl font-bold text-slate-800">{{ __('storefront.material_heading') }}</h2>
+                    <p class="mt-0.5 text-xs sm:text-sm text-slate-500">{{ __('storefront.material_subtitle') }}</p>
+                </div>
+            </div>
+            <div class="flex gap-2.5 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible">
+                @foreach ($homeMaterials as $materialValue => $materialLabel)
+                    <button type="button" class="home-material-chip inline-flex flex-shrink-0 items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition-colors"
+                        data-material-value="{{ $materialValue }}" aria-pressed="false" onclick="filterByMaterial(this)">
+                        <i class="ri-shape-2-line text-base" aria-hidden="true"></i>
+                        <span>{{ $materialLabel }}</span>
+                    </button>
+                @endforeach
+            </div>
+        </section>
+    @endif
+
     <!-- PRODUK SECTION -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+    <section id="homeProductSection" class="max-w-7xl mx-auto px-4 sm:px-6 pb-8 scroll-mt-24">
         <div class="flex flex-col lg:flex-row gap-8"> <!-- SIDEBAR FILTER -->
             <aside id="filterSidebar" class="hidden lg:block lg:w-64 flex-shrink-0">
                 <div id="filterPanel" class="flat-filter-panel sticky top-20 flex max-h-[calc(100vh-6rem)] flex-col">
@@ -900,6 +933,9 @@
         const carouselTotal = document.querySelectorAll('#carouselTrack > div').length || 1;
 
         let selectedVariantFilters = {};
+        // Grup atribut Material (kode "material" atau label "Material") untuk section Material di atas daftar produk.
+        const homeMaterialKey = Object.keys(homeVariantFacets || {}).find((key) => key === 'material'
+            || String(homeVariantFacets[key]?.label || '').trim().toLowerCase() === 'material') || '';
         let currentView = 'grid';
         const productPageSize = 12;
         const filterOptionPreviewLimit = 4;
@@ -1264,7 +1300,27 @@
             });
             document.querySelectorAll('.filter-variant-options').forEach((group) => updateVariantOptionVisibility(group.dataset.variantGroup || ''));
             openCheckedVariantGroups();
+            syncMaterialChips();
             applyFilter();
+        }
+
+        /** Klik material: centang material itu saja di filter samping (klik lagi = lepas), lalu gulir ke daftar produk. */
+        function filterByMaterial(button) {
+            if (!homeMaterialKey) return;
+            const value = button.dataset.materialValue || '';
+            const turnOff = button.getAttribute('aria-pressed') === 'true';
+            document.querySelectorAll(`.filter-variant[data-variant-name="${encodeURIComponent(homeMaterialKey)}"]`).forEach((input) => {
+                input.checked = !turnOff && decodeURIComponent(input.dataset.variantValue || '') === value;
+            });
+            applyVariantFilter();
+            document.getElementById('homeProductSection')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function syncMaterialChips() {
+            const active = selectedVariantFilters[homeMaterialKey];
+            document.querySelectorAll('.home-material-chip').forEach((chip) => {
+                chip.setAttribute('aria-pressed', active && active.has(chip.dataset.materialValue || '') ? 'true' : 'false');
+            });
         }
 
         function applyFilter() {
@@ -1290,6 +1346,7 @@
             });
             document.querySelectorAll('.filter-variant-options').forEach((group) => updateVariantOptionVisibility(group.dataset.variantGroup || ''));
             document.querySelectorAll('.filter-variant-group-toggle').forEach((el) => setVariantGroupExpanded(el.dataset.variantGroup || '', false));
+            syncMaterialChips();
             applyFilter();
         }
 

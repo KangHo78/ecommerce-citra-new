@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AttributeDefinition;
 use App\Models\Company;
 use App\Models\CompanySetting;
+use App\Models\MainCategory;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\ProductVariantAttribute;
@@ -175,5 +176,29 @@ class ErpCatalogSyncTest extends TestCase
 
         $this->assertSame(1, $stats['inactive']);
         $this->assertFalse(Product::query()->where('company_id', $this->company->id)->where('erp_product_id', 12)->exists());
+    }
+
+    public function test_only_trading_categories_are_shown_and_other_categories_are_not_created(): void
+    {
+        ErpConnection::save($this->company->id, ['erp_enabled' => true, 'erp_base_url' => 'https://erp.test/api/v1', 'erp_price_level_id' => 2,
+            'erp_warehouse_codes' => '', 'erp_trading_categories' => 'flange, Baut']);
+        $row = fn (int $id, string $category) => ['id' => $id, 'code' => "BRG-{$id}", 'name' => "Barang {$id}", 'category' => $category, 'base_unit' => 'PCS',
+            'active' => true, 'weight' => null, 'description' => null, 'images' => [],
+            'variants' => [['id' => $id + 100, 'sku' => "SKU-{$id}", 'name' => null, 'options' => [], 'base_price' => '1000.00', 'weight' => null, 'active' => true, 'prices' => []]]];
+        Http::swap(new Factory);
+        Http::fake(['erp.test/api/v1/products*' => Http::response(['data' => [
+            $row(51, 'FLANGE'), $row(52, 'Baut > Baut hex'), $row(53, 'Bahan baku > Kawat'),
+        ], 'meta' => ['page' => 1, 'per_page' => 100, 'total' => 3, 'last_page' => 1]]),
+            'erp.test/api/v1/stock*' => Http::response(['data' => [], 'meta' => ['page' => 1, 'per_page' => 100, 'total' => 0, 'last_page' => 1]])]);
+
+        app(ErpCatalogSync::class)->run(ErpConnection::for($this->company->id), true);
+
+        $status = fn (int $id) => Product::query()->where('company_id', $this->company->id)->where('erp_product_id', $id)->value('status');
+        $this->assertSame('active', $status(51));
+        $this->assertSame('active', $status(52));
+        $this->assertSame('inactive', $status(53));
+        $this->assertFalse(MainCategory::query()->where('name', 'Bahan baku')->exists());
+        $this->assertTrue(MainCategory::query()->where('name', 'FLANGE')->withStorefrontProducts()->exists());
+        $this->assertSame('flange, Baut', ErpConnection::settings($this->company->id)['trading_categories']);
     }
 }

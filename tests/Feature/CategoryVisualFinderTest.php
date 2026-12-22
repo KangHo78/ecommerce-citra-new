@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\CategoryDetail;
 use App\Models\MainCategory;
+use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -91,6 +92,9 @@ class CategoryVisualFinderTest extends TestCase
             'width_percent' => 15,
             'height_percent' => 12,
         ]);
+        // Toko hanya menampilkan kategori yang berisi produk tampil.
+        Product::query()->create(['name' => 'Elbow 90', 'slug' => 'elbow-90', 'status' => 'active',
+            'main_category_id' => $piping->id, 'category_detail_id' => $elbow->id]);
 
         $this->get(route('frontend.kategori', ['parent' => 'piping']))
             ->assertOk()

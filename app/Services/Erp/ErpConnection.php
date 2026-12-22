@@ -14,7 +14,8 @@ use Illuminate\Support\Facades\Http;
 /**
  * Koneksi satu company toko ke ERP DK lewat API v1 (kunci API Bearer per PT). Pengaturan di company_settings:
  * erp_enabled, erp_base_url (…/api/v1), erp_api_key (terenkripsi), erp_price_level_id (harga toko dari level ini,
- * kosong = harga dasar), erp_warehouse_codes (gudang sumber stok, kosong = semua), erp_webhook_secret (E3).
+ * kosong = harga dasar), erp_warehouse_codes (gudang sumber stok, kosong = semua), erp_webhook_secret (E3),
+ * erp_trading_categories (nama kategori ERP barang dagang; kosong = semua barang).
  */
 final class ErpConnection
 {
@@ -25,7 +26,27 @@ final class ErpConnection
         public readonly ?int $priceLevelId = null,
         /** @var list<string> */
         public readonly array $warehouses = [],
+        /** @var list<string> nama kategori ERP barang dagang (huruf kecil); kosong = semua barang dianggap barang dagang */
+        public readonly array $tradingCategories = [],
     ) {}
+
+    /**
+     * Barang ERP termasuk barang dagang? Sementara API belum mengirim jenis persediaan kategori, patokannya daftar nama
+     * kategori di pengaturan: cocok bila salah satu tingkat jalur kategori ("Induk > Anak") ada di daftar.
+     */
+    public function isTrading(string $categoryPath): bool
+    {
+        if ($this->tradingCategories === []) {
+            return true;
+        }
+        foreach (explode('>', $categoryPath) as $part) {
+            if (in_array(mb_strtolower(trim($part)), $this->tradingCategories, true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /** Koneksi aktif company ini, atau null bila belum dinyalakan/belum lengkap. */
     public static function for(int $companyId): ?self
@@ -60,6 +81,7 @@ final class ErpConnection
             'has_key' => ! empty($s['erp_api_key']),
             'price_level_id' => $s['erp_price_level_id'] ?? null,
             'warehouse_codes' => implode(', ', (array) ($s['erp_warehouse_codes'] ?? [])),
+            'trading_categories' => implode(', ', (array) ($s['erp_trading_categories'] ?? [])),
             'has_webhook_secret' => ! empty($s['erp_webhook_secret']),
             'shipping_account_code' => (string) ($s['erp_shipping_account_code'] ?? ''),
             'account_gateway' => (string) ($s['erp_account_gateway'] ?? ''),
@@ -78,6 +100,7 @@ final class ErpConnection
             'erp_base_url' => rtrim(trim((string) ($data['erp_base_url'] ?? '')), '/'),
             'erp_price_level_id' => isset($data['erp_price_level_id']) && $data['erp_price_level_id'] !== '' ? (int) $data['erp_price_level_id'] : null,
             'erp_warehouse_codes' => array_values(array_filter(array_map('trim', explode(',', (string) ($data['erp_warehouse_codes'] ?? ''))))),
+            'erp_trading_categories' => array_values(array_unique(array_filter(array_map('trim', explode(',', (string) ($data['erp_trading_categories'] ?? '')))))),
             // Pesanan (T2): akun pendapatan ongkir, akun kas/bank penerima pembayaran gateway dan transfer manual.
             'erp_shipping_account_code' => trim((string) ($data['erp_shipping_account_code'] ?? '')),
             'erp_account_gateway' => trim((string) ($data['erp_account_gateway'] ?? '')),
@@ -211,6 +234,7 @@ final class ErpConnection
 
         return new self($companyId, $base, Crypt::decryptString($s['erp_api_key']),
             isset($s['erp_price_level_id']) && $s['erp_price_level_id'] !== null ? (int) $s['erp_price_level_id'] : null,
-            array_values((array) ($s['erp_warehouse_codes'] ?? [])));
+            array_values((array) ($s['erp_warehouse_codes'] ?? [])),
+            array_values(array_map(fn ($name) => mb_strtolower(trim((string) $name)), (array) ($s['erp_trading_categories'] ?? []))));
     }
 }

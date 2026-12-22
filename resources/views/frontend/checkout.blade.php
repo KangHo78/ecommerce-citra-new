@@ -1241,6 +1241,16 @@
             updateSummary();
         }
 
+        // Label layanan: ekspedisi "JNE REG"; ambil sendiri "Ambil sendiri · <gudang ERP>".
+        function shippingOptionLabel(item) {
+            if (item?.pickup) return `Ambil sendiri · ${item.pickup.name || item.service || ''}`.trim();
+            return `${(item?.name || item?.code || '').toUpperCase()} ${item?.service || ''}`.trim();
+        }
+
+        function escapeShippingText(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+        }
+
         function renderGroupShippingOptions(companyId, list) {
             const container = document.getElementById(`shippingOptions-${companyId}`);
             const state = getGroupState(companyId);
@@ -1256,19 +1266,21 @@
             }
 
             container.innerHTML = list.map((item, idx) => {
-                const label = `${(item.name || item.code || '').toUpperCase()} ${item.service || ''}`.trim();
+                const label = shippingOptionLabel(item);
+                const pickup = item.pickup || null;
                 const etd = String(item.etd || '-');
                 const cost = Number(item.cost || 0);
                 const quoteToken = String(item.quote_token || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
                 return `
                     <label class="shipping-card ${idx === 0 ? 'active border-blue-400' : 'border-slate-200'} flex items-center gap-3 p-3 border-2 rounded-xl cursor-pointer hover:border-slate-300 transition-all"
-                        onclick="setGroupShipping(${companyId}, this, ${cost}, '${label.replace(/'/g, "\\'")}', '${quoteToken}')">
+                        onclick="setGroupShipping(${companyId}, this, ${cost}, '${label.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}', '${quoteToken}')">
                         <input type="radio" name="shipping-${companyId}" class="accent-blue-500" ${idx === 0 ? 'checked' : ''} />
                         <div class="flex-1">
                             <div class="flex items-center gap-2">
-                                <p class="font-semibold text-slate-800 text-sm">${label}</p>
-                                <span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${etd}</span>
+                                <p class="font-semibold text-slate-800 text-sm">${escapeShippingText(label)}</p>
+                                ${pickup ? '' : `<span class="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">${escapeShippingText(etd)}</span>`}
                             </div>
+                            ${pickup ? `<p class="mt-0.5 text-xs text-slate-500">${escapeShippingText([pickup.address, pickup.hours].filter(Boolean).join(' · '))}</p>` : ''}
                         </div>
                         <span class="font-semibold text-slate-800 text-xs">Rp ${cost.toLocaleString('id-ID')}</span>
                     </label>
@@ -1277,7 +1289,7 @@
 
             const first = list[0];
             state.shippingCost = Number(first.cost || 0);
-            state.shippingLabel = `${(first.name || first.code || '').toUpperCase()} ${first.service || ''}`.trim();
+            state.shippingLabel = shippingOptionLabel(first);
             state.shippingQuoteToken = String(first.quote_token || '');
             updateSummary();
         }

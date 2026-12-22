@@ -34,6 +34,7 @@ class FrontendController extends Controller
         $parentCounts = $catalog->parentCounts();
         $flashSaleData = $this->buildActiveFlashSaleData();
         $mainCategories = MainCategory::query()
+            ->withStorefrontProducts()
             ->orderBy('name')
             ->get()
             ->map(fn ($c) => [
@@ -117,8 +118,9 @@ class FrontendController extends Controller
     {
         $catalog = $this->catalog();
         $categoryTree = MainCategory::query()
+            ->withStorefrontProducts()
             ->with([
-                'categoryDetails' => fn ($q) => $q->orderBy('name'),
+                'categoryDetails' => fn ($q) => $q->withStorefrontProducts()->orderBy('name'),
                 'diagramAreas.categoryDetail',
             ])
             ->orderBy('name')

@@ -544,6 +544,11 @@
                                     <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 uppercase tracking-wide">Kode gudang sumber stok (opsional)</label>
                                     <input type="text" name="erp_warehouse_codes" maxlength="255" value="{{ old('erp_warehouse_codes', $erp['warehouse_codes']) }}" placeholder="Kosong = semua gudang; mis. GD-PST, GD-SBY" class="{{ $inputClass }}">
                                 </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5 uppercase tracking-wide">Kategori barang dagang (ERP)</label>
+                                    <input type="text" name="erp_trading_categories" maxlength="1000" value="{{ old('erp_trading_categories', $erp['trading_categories']) }}" placeholder="Kosong = semua barang; mis. FLANGE, Baut, Mur" class="{{ $inputClass }}">
+                                    <p class="mt-1 text-xs text-slate-400">Nama kategori persis seperti di ERP, pisahkan koma; subkategori ikut. Barang di luar daftar tidak tampil di toko. Setelah diubah, tekan Sinkron sekarang.</p>
+                                </div>
                             </div>
                             <div>
                                 <h3 class="text-sm font-semibold text-slate-700 dark:text-slate-200">Pesanan ke ERP</h3>

@@ -165,6 +165,7 @@ class StorefrontCatalog
         foreach (['storefront:parent-counts', 'storefront:variant-facets', 'storefront:first:sold:12', 'storefront:first:rating:10'] as $key) {
             Cache::forget($key);
         }
+        app(StorefrontNavigationService::class)->forget();
     }
 
     /** Pilihan filter atribut tanpa saringan (beranda), di-cache sebentar. */

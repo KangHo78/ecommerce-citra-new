@@ -121,6 +121,8 @@ class ManualPaymentController extends Controller
                 'tax_amount' => $tax['tax_amount'],
                 'grand_total' => $tax['grand_total'],
                 'shipping_label' => $shippingQuote['label'],
+                // Ambil sendiri: gudang ERP dari token quote (ErpOrderSync mengirim SO fulfillment pickup ke gudang itu).
+                ...($shippingQuote['pickup_location_code'] ? ['shipping_type' => 'ambil_sendiri', 'pickup_location_code' => $shippingQuote['pickup_location_code']] : []),
                 'shipping_recipient_name' => (string) ($snapshot['shipping_recipient_name'] ?? ''),
                 'shipping_phone' => (string) ($snapshot['shipping_phone'] ?? ''),
                 'shipping_address_line' => (string) ($snapshot['shipping_address_line'] ?? ''),

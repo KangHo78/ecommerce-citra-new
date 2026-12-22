@@ -118,14 +118,16 @@ final class ErpCatalogSync
     private function product(ErpConnection $erp, array $row): int
     {
         return DB::transaction(function () use ($erp, $row) {
-            [$main, $detail] = $this->categories((string) ($row['category'] ?? ''));
+            // Hanya barang dagang yang tampil; barang lain tetap disalin tapi nonaktif, dan kategorinya tidak dibuat di toko.
+            $trading = $erp->isTrading((string) ($row['category'] ?? ''));
+            [$main, $detail] = $trading ? $this->categories((string) ($row['category'] ?? '')) : [null, null];
             $product = Product::query()->firstOrNew(['company_id' => $erp->companyId, 'erp_product_id' => (int) $row['id']]);
             $product->fill([
                 'name' => (string) $row['name'],
                 'description' => $row['description'] ?? $product->description,
                 'main_category_id' => $main?->id,
                 'category_detail_id' => $detail?->id,
-                'status' => ! empty($row['active']) ? 'active' : 'inactive',
+                'status' => $trading && ! empty($row['active']) ? 'active' : 'inactive',
             ]);
             if (! $product->exists) {
                 $product->slug = $this->slug($erp->companyId, (string) $row['code'], (string) $row['name']);

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\StoreLocation;
 use App\Services\CheckoutPricingService;
+use App\Services\Erp\ErpConnection;
 use App\Services\RajaOngkirService;
 use App\Services\ShippingQuoteService;
 use Illuminate\Http\Request;
@@ -81,6 +82,7 @@ class RajaOngkirController extends Controller
             'company_id' => ['required', 'integer', 'exists:companies,id'],
             'items' => ['required', 'json'],
         ]);
+        $pickup = [];
 
         try {
             $items = json_decode((string) $validated['items'], true, flags: JSON_THROW_ON_ERROR);
@@ -93,6 +95,7 @@ class RajaOngkirController extends Controller
                 (int) $validated['company_id'],
                 session('checkout.source') === 'redeem_point',
             );
+            $pickup = $this->pickupOptions((int) $validated['company_id'], (int) $validated['destination_id'], $pricing);
             if (app()->environment('e2e')) {
                 $data = [[
                     'code' => 'jne',
@@ -121,46 +124,102 @@ class RajaOngkirController extends Controller
                 );
             }
 
-            $data = collect($data)
-                ->filter(function ($item) {
-                    $haystack = strtolower(trim(
-                        implode(' ', [
-                            (string) ($item['name'] ?? ''),
-                            (string) ($item['code'] ?? ''),
-                            (string) ($item['service'] ?? ''),
-                            (string) ($item['description'] ?? ''),
-                        ])
-                    ));
-
-                    if ($haystack === '') {
-                        return true;
-                    }
-
-                    return ! str_contains($haystack, 'truck')
-                        && ! str_contains($haystack, 'trucking')
-                        && ! str_contains($haystack, 'cargo');
-                })
-                ->map(function (array $item) use ($validated, $pricing) {
-                    $label = trim(strtoupper((string) ($item['name'] ?? $item['code'] ?? '')).' '.(string) ($item['service'] ?? ''));
-                    $item['quote_token'] = $this->shippingQuotes->issue(
-                        (int) $validated['company_id'],
-                        (int) $validated['destination_id'],
-                        $pricing['fingerprint'],
-                        $pricing['weight_grams'],
-                        (int) ($item['cost'] ?? 0),
-                        $label,
-                    );
-
-                    return $item;
-                })
-                ->values()
-                ->all();
-
             return response()->json([
-                'data' => $data,
+                'data' => [...$this->courierOptions($data, $validated, $pricing), ...$pickup],
             ]);
         } catch (Throwable $e) {
+            // Ekspedisi gagal dihitung (mis. lokasi toko belum diatur) tapi ambil sendiri tersedia: tetap tawarkan itu.
+            if ($pickup !== []) {
+                return response()->json(['data' => $pickup]);
+            }
+
             return response()->json(['message' => $e->getMessage(), 'data' => []], 422);
         }
+    }
+
+    /** Ongkir ekspedisi (RajaOngkir) tanpa truk/kargo, masing-masing dengan token quote. */
+    private function courierOptions(array $data, array $validated, array $pricing): array
+    {
+        return collect($data)
+            ->filter(function ($item) {
+                $haystack = strtolower(trim(
+                    implode(' ', [
+                        (string) ($item['name'] ?? ''),
+                        (string) ($item['code'] ?? ''),
+                        (string) ($item['service'] ?? ''),
+                        (string) ($item['description'] ?? ''),
+                    ])
+                ));
+
+                if ($haystack === '') {
+                    return true;
+                }
+
+                return ! str_contains($haystack, 'truck')
+                    && ! str_contains($haystack, 'trucking')
+                    && ! str_contains($haystack, 'cargo');
+            })
+            ->map(function (array $item) use ($validated, $pricing) {
+                $label = trim(strtoupper((string) ($item['name'] ?? $item['code'] ?? '')).' '.(string) ($item['service'] ?? ''));
+                $item['quote_token'] = $this->shippingQuotes->issue(
+                    (int) $validated['company_id'],
+                    (int) $validated['destination_id'],
+                    $pricing['fingerprint'],
+                    $pricing['weight_grams'],
+                    (int) ($item['cost'] ?? 0),
+                    $label,
+                );
+
+                return $item;
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Ambil sendiri di gudang ERP yang bertanda "Melayani ambil sendiri" (GET /pickup-locations). Hanya untuk toko yang
+     * koneksi ERP-nya menyala; ongkir 0 dan kode gudang disegel di token quote supaya tidak bisa diubah pembeli.
+     */
+    private function pickupOptions(int $companyId, int $destinationId, array $pricing): array
+    {
+        $erp = ErpConnection::for($companyId);
+        if (! $erp) {
+            return [];
+        }
+
+        return collect($erp->pickupLocations())
+            ->filter(fn ($location) => trim((string) ($location['code'] ?? '')) !== '')
+            ->map(function (array $location) use ($companyId, $destinationId, $pricing) {
+                $name = trim((string) ($location['name'] ?? '')) ?: (string) $location['code'];
+                $address = collect([$location['address'] ?? null, $location['city'] ?? null])->map(fn ($v) => trim((string) $v))->filter()->implode(', ');
+                $hours = trim((string) ($location['hours'] ?? ''));
+
+                return [
+                    'code' => 'pickup',
+                    'name' => 'Ambil sendiri',
+                    'service' => $name,
+                    // Aplikasi HP menampilkan `etd` di bawah nama layanan: alamat + jam buka.
+                    'etd' => collect([$address, $hours])->filter()->implode(' · '),
+                    'cost' => 0,
+                    'pickup' => [
+                        'code' => (string) $location['code'],
+                        'name' => $name,
+                        'address' => $address,
+                        'hours' => $hours,
+                        'phone' => trim((string) ($location['phone'] ?? '')),
+                    ],
+                    'quote_token' => $this->shippingQuotes->issue(
+                        $companyId,
+                        $destinationId,
+                        $pricing['fingerprint'],
+                        $pricing['weight_grams'],
+                        0,
+                        'Ambil sendiri - '.$name,
+                        (string) $location['code'],
+                    ),
+                ];
+            })
+            ->values()
+            ->all();
     }
 }

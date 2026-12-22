@@ -16,7 +16,8 @@ class StorefrontNavigationService
     {
         return Cache::remember(self::CACHE_KEY, now()->addHours(6), function (): array {
             return MainCategory::query()
-                ->with(['categoryDetails' => fn ($query) => $query->orderBy('name')])
+                ->withStorefrontProducts()
+                ->with(['categoryDetails' => fn ($query) => $query->withStorefrontProducts()->orderBy('name')])
                 ->orderBy('name')
                 ->get()
                 ->map(function (MainCategory $parent): array {

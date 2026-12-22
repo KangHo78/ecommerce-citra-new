@@ -15,6 +15,8 @@ return [
     'about_boq' => 'About BOQ',
     'contact_us' => 'Contact Us',
     'categories' => 'Categories',
+    'material_heading' => 'Shop by Material',
+    'material_subtitle' => 'Pick a material to filter the products below.',
     'all_categories' => 'All Categories',
     'product_categories' => 'Product categories',
     'search_categories' => 'Search categories',

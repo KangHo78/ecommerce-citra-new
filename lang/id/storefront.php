@@ -15,6 +15,8 @@ return [
     'about_boq' => 'Tentang BOQ',
     'contact_us' => 'Hubungi Kami',
     'categories' => 'Kategori',
+    'material_heading' => 'Belanja per Material',
+    'material_subtitle' => 'Pilih material untuk langsung menyaring produk di bawah.',
     'all_categories' => 'Semua Kategori',
     'product_categories' => 'Kategori produk',
     'search_categories' => 'Kategori pencarian',
