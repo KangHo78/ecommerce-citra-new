@@ -22,7 +22,7 @@ test('Sprint 3 catalog cards and filter state work on desktop', async ({ page })
     await expect(homeCard.locator('.store-product-variant')).not.toHaveText('');
     await expect(homeCard.locator('.store-product-price')).toContainText('Rp');
     await expect(homeCard).toContainText(/Stok (?:[\d.,]+ pcs|habis)/);
-    await expect(homeCard).toContainText('Satuan pcs');
+    await expect(homeCard.locator('.store-product-price')).toContainText('/ pcs');
     await expect(homeCard.locator('.store-product-seller')).not.toHaveText('');
     const canonical = await page.locator('link[rel=canonical]').getAttribute('href');
     expect(new URL(canonical).pathname).toBe('/');
@@ -97,7 +97,7 @@ test('Sprint 3 mobile discovery, drawer, empty state, and expired promo are safe
         await expect(page.locator('[data-expired-message]')).toBeVisible();
         await expect(page.locator('[data-campaign-container]').first()).toBeHidden();
     } else {
-        await expect(page.getByText('Belum ada flash sale aktif saat ini.', { exact: true })).toBeVisible();
+        await expect(page.getByText('Belum ada flash sale yang berjalan', { exact: true })).toBeVisible();
     }
 
     expect(pageErrors).toEqual([]);

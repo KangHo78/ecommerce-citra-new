@@ -46,7 +46,7 @@
                 <h2 class="ec-display text-base text-white">{{ __('storefront.technical_support') }}</h2>
                 <p class="mt-4 text-sm leading-6 text-slate-400">{{ __('storefront.support_hours') }}</p>
                 @if(!empty($appStoreSettings['social_whatsapp']))
-                    <a href="{{ $appStoreSettings['social_whatsapp'] }}" target="_blank" rel="noopener noreferrer" class="ec-btn ec-btn-primary mt-5">
+                    <a href="{{ $appStoreSettings['social_whatsapp'] }}" target="_blank" rel="noopener noreferrer" class="ec-btn ec-btn-outline mt-5">
                         <i class="ri-whatsapp-line text-base" aria-hidden="true"></i>
                         {{ __('storefront.whatsapp_consultation') }}
                     </a>

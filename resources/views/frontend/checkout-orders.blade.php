@@ -70,7 +70,7 @@
                 {{ __('checkout.view_all_orders') }}
             </a>
             <a href="{{ route('frontend.index') }}"
-                class="flex-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold py-3 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all text-sm text-center">
+                class="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-all text-sm text-center">
                 {{ __('checkout.shop_again') }}
             </a>
         </div>

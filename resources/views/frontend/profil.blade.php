@@ -19,7 +19,7 @@
             left: 0;
             width: 0;
             height: 2px;
-            background: #2563eb;
+            background: #174d91;
             transition: width 0.3s;
         }
 
@@ -42,8 +42,8 @@
 
         .sidebar-item.active {
             background: #eff6ff;
-            color: #1d4ed8;
-            border-left-color: #2563eb;
+            color: #0d3b78;
+            border-left-color: #174d91;
         }
 
         .sidebar-item:hover:not(.active) {
@@ -90,7 +90,7 @@
             .profile-menu .sidebar-item.active {
                 border-color: #bfdbfe;
                 background: #eff6ff;
-                color: #1d4ed8;
+                color: #0d3b78;
             }
 
             .profile-menu-logout {
@@ -141,12 +141,12 @@
 
         .badge-selesai {
             background: #dbeafe;
-            color: #1e40af;
+            color: #0a3268;
         }
 
         .badge-proses {
             background: #dbeafe;
-            color: #1d4ed8;
+            color: #0d3b78;
         }
 
         .badge-kirim {
@@ -170,7 +170,7 @@
         }
 
         .avatar-ring {
-            background: conic-gradient(#2563eb, #0ea5e9, #8b5cf6, #ec4899, #2563eb);
+            background: conic-gradient(#174d91, #0ea5e9, #8b5cf6, #ec4899, #174d91);
             padding: 3px;
             border-radius: 9999px;
         }
@@ -229,7 +229,7 @@
         }
 
         input:checked+.slider {
-            background-color: #2563eb;
+            background-color: #174d91;
         }
 
         input:checked+.slider:before {
@@ -1357,7 +1357,7 @@
                     $resolveImg = function ($img) {
                         $img = (string) ($img ?? '');
                         if ($img === '') {
-                            return 'https://via.placeholder.com/80x80?text=No+Image';
+                            return '/imgs/product-placeholder.svg';
                         }
                         if (
                             str_starts_with($img, 'http://') ||
@@ -1483,7 +1483,7 @@
 
                     $image = trim((string) (($variant->image ?? '') ?: ($product->firstAvailableImagePath() ?? '')));
                     $imageUrl = $image === ''
-                        ? 'https://via.placeholder.com/300x300?text=No+Image'
+                        ? '/imgs/product-placeholder.svg'
                         : (str_starts_with($image, 'http://') ||
                             str_starts_with($image, 'https://') ||
                             str_starts_with($image, '//') ||
@@ -1830,7 +1830,7 @@
                 const itemsHtml = items.map(item => `
                     <div class="flex items-center gap-3">
                         <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-slate-100"
-                             onerror="this.src='https://via.placeholder.com/80x80?text=No+Image'" />
+                             onerror="this.src='/imgs/product-placeholder.svg'" />
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-medium text-slate-700 leading-snug">${item.name}${item.variant ? ` <span class="text-slate-400 font-normal">(${item.variant})</span>` : ''}</p>
                             <p class="text-xs text-slate-400">x${item.qty}</p>
@@ -1857,12 +1857,12 @@
                 let primaryBtn = '';
                 if (o.status === 'menunggu') {
                     primaryBtn = `<a href="${waitingUrlTemplate.replace('__ORDER_ID__', o.order_id)}"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 transition-colors">
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">
                         <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                         Bayar Sekarang</a>`;
                 } else if (o.status === 'menunggu_verifikasi') {
                     primaryBtn = `<a href="${waitingUrlTemplate.replace('__ORDER_ID__', o.order_id)}"
-                        class="inline-flex items-center gap-1.5 rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600 transition-colors">Upload Bukti</a>`;
+                        class="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 transition-colors">Upload Bukti</a>`;
                 } else if (o.status === 'kirim') {
                     primaryBtn = `<form method="POST" action="${o.complete_url}" onsubmit="return confirm('Tandai pesanan ini sudah diterima?')" class="inline">
                         <input type="hidden" name="_token" value="${csrfToken}"><input type="hidden" name="_method" value="PATCH">
@@ -2013,7 +2013,7 @@
                 const maxQty = Number(item.returnable_qty || 0);
                 return `
                     <div class="flex items-center gap-3 rounded-xl border border-slate-200 p-3">
-                        <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-lg object-cover border border-slate-100" onerror="this.src='https://via.placeholder.com/80x80?text=No+Image'" />
+                        <img src="${item.image}" alt="${item.name}" class="w-12 h-12 rounded-lg object-cover border border-slate-100" onerror="this.src='/imgs/product-placeholder.svg'" />
                         <div class="flex-1 min-w-0">
                             <p class="text-sm font-semibold text-slate-800 leading-snug">${item.name}${item.variant ? ` <span class="text-xs text-slate-400 font-normal">(${item.variant})</span>` : ''}</p>
                             <p class="text-xs text-slate-500">Rp ${Number(item.price || 0).toLocaleString('id-ID')} &bull; bisa diajukan ${maxQty}</p>
@@ -2110,7 +2110,7 @@
                                 <div class="flex items-start gap-3">
                                     <div class="w-12 h-12 rounded-lg overflow-hidden shrink-0 bg-slate-100 border border-slate-200">
                                         <img src="${d.image}" alt="${d.name}" class="w-full h-full object-cover"
-                                             onerror="this.src='https://via.placeholder.com/80x80?text=No+Image'" />
+                                             onerror="this.src='/imgs/product-placeholder.svg'" />
                                     </div>
                                     <div class="flex-1 min-w-0">
                                         <p class="text-sm font-medium text-slate-800 leading-snug">${d.name}${d.variant ? " <span style='font-size:11px;color:#94a3b8;font-weight:400'>(" + d.variant + ")</span>" : ""}</p>

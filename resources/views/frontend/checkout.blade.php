@@ -1,7 +1,7 @@
 @extends('layouts.user')
 
 @section('title', __('checkout.checkout_title') . ' - ' . ($appStoreName ?? config('app.name')))
-@section('body_class', 'bg-slate-50 text-slate-800 overflow-x-hidden')
+@section('body_class', 'bg-slate-50 text-slate-800 overflow-x-clip')
 
 @section('style')
     <style>
@@ -11,17 +11,20 @@
 
         html,
         body {
-            overflow-x: hidden;
+            overflow-x: clip;
             max-width: 100vw;
         }
 
+        .checkout-step { display: grid; width: 1.6rem; height: 1.6rem; flex: 0 0 1.6rem; place-items: center; border-radius: 999px; background: var(--ec-primary-700); color: #fff; font-size: .8125rem; font-weight: 700; }
+        .checkout-summary { top: 9rem; }
+
         .step-active {
-            background: #2563eb;
+            background: #174d91;
             color: white;
         }
 
         .step-done {
-            background: #2563eb;
+            background: #174d91;
             color: white;
         }
 
@@ -31,7 +34,7 @@
         }
 
         .payment-card.active {
-            border-color: #2563eb;
+            border-color: #174d91;
             background: #eff6ff;
         }
 
@@ -54,7 +57,7 @@
         }
 
         .shipping-card.active {
-            border-color: #2563eb;
+            border-color: #174d91;
             background: #eff6ff;
         }
 
@@ -290,31 +293,13 @@
                     </div>
                 @endif
 
-                <!-- CART ITEMS (dikelompokkan per perusahaan) -->
-                <div class="flex items-center justify-between px-1">
-                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                        <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        {{ __('checkout.shopping_cart') }}
-                    </h2>
-                    <span class="text-sm text-slate-500" id="itemCountText">0 item</span>
-                </div>
-                <div id="orderGroups" class="space-y-6"></div>
-
                 <!-- ALAMAT PENGIRIMAN -->
                 <div class="checkout-card bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div
                         class="checkout-card-header px-6 py-4 border-b border-slate-100 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
                         <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            {{ $isGuestCheckout ? __('checkout.shipping_data') : __('checkout.shipping_address') }}
+                            <span class="checkout-step" aria-hidden="true">1</span>
+                            <span>{{ $isGuestCheckout ? __('checkout.shipping_data') : __('checkout.shipping_address') }}</span>
                         </h2>
                         @unless ($isGuestCheckout)
                             <button type="button" onclick="showAddressModal()"
@@ -361,15 +346,22 @@
                     </div>
                 </div>
 
+                <!-- CART ITEMS (dikelompokkan per perusahaan) -->
+                <div class="flex items-center justify-between px-1">
+                    <h2 class="font-bold text-slate-800 flex items-center gap-2">
+                        <span class="checkout-step" aria-hidden="true">2</span>
+                        <span>{{ __('checkout.items_and_shipping') }}</span>
+                    </h2>
+                    <span class="text-sm text-slate-500" id="itemCountText">0 item</span>
+                </div>
+                <div id="orderGroups" class="space-y-6"></div>
+
                 <!-- METODE PEMBAYARAN -->
                 <div class="checkout-card bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
                     <div class="checkout-card-header px-6 py-4 border-b border-slate-100">
                         <h2 class="font-bold text-slate-800 flex items-center gap-2">
-                            <svg class="w-5 h-5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
-                            </svg>
-                            {{ $isRedeemCheckout ? __('checkout.shipping_payment') : __('checkout.payment_method') }}
+                            <span class="checkout-step" aria-hidden="true">3</span>
+                            <span>{{ $isRedeemCheckout ? __('checkout.shipping_payment') : __('checkout.payment_method') }}</span>
                         </h2>
                     </div>
                     <div class="checkout-card-body p-6">
@@ -543,8 +535,8 @@
             </div>
 
             <!-- RIGHT: Order Summary -->
-            <div class="lg:col-span-1 lg:self-start">
-                <div class="checkout-card bg-white rounded-2xl shadow-sm border border-slate-100 sticky top-24">
+            <div class="lg:col-span-1">
+                <div class="checkout-card checkout-summary bg-white rounded-2xl shadow-sm border border-slate-100 sticky">
                     <div class="checkout-card-header px-6 py-4 border-b border-slate-100">
                         <h2 class="font-bold text-slate-800">{{ __('checkout.order_summary') }}</h2>
                     </div>
@@ -567,7 +559,7 @@
 
                         <!-- Bayar -->
                         <button onclick="processPayment()" id="payBtn"
-                            class="checkout-desktop-pay w-full bg-gradient-to-r from-blue-500 to-indigo-600 hover:from-blue-600 hover:to-indigo-700 text-white font-bold py-4 rounded-2xl transition-all shadow-lg shadow-blue-200 hover:shadow-blue-300 flex items-center justify-center gap-2 mt-4 disabled:opacity-60 disabled:cursor-not-allowed disabled:pointer-events-none">
+                            class="checkout-desktop-pay ec-btn ec-btn-primary ec-btn-lg w-full mt-4 disabled:pointer-events-none">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                     d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
@@ -604,7 +596,7 @@
             <strong id="mobileCheckoutTotal" class="checkout-mobile-total-value">Rp 0</strong>
         </div>
         <button type="button" onclick="processPayment()" id="mobilePayBtn"
-            class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 px-4 text-sm font-bold text-white shadow-lg shadow-blue-200 disabled:pointer-events-none disabled:opacity-60">
+            class="ec-btn ec-btn-primary min-h-12 disabled:pointer-events-none">
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             {{ $isRedeemCheckout ? __('checkout.pay_shipping') : __('checkout.pay_now') }}
         </button>
@@ -857,7 +849,7 @@
                 <a href="{{ route('frontend.profil') }}"
                     class="flex-1 border-2 border-blue-400 text-blue-600 font-semibold py-3 rounded-xl hover:bg-blue-50 transition-colors text-sm">{{ __('checkout.view_order') }}</a>
                 <a href="{{ route('frontend.index') }}"
-                    class="flex-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold py-3 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all text-sm">{{ __('checkout.shop_again') }}</a>
+                    class="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-all text-sm">{{ __('checkout.shop_again') }}</a>
             </div>
         </div>
     </div>
@@ -894,7 +886,7 @@
         const roDistrictsUrl = @json(route('frontend.rajaongkir.districts'));
         const roSubdistrictsUrl = @json(route('frontend.rajaongkir.subdistricts'));
         const storeAddressUrl = @json(route('frontend.profil.addresses.store'));
-        const FALLBACK_IMAGE = 'https://via.placeholder.com/100x100?text=No+Image';
+        const FALLBACK_IMAGE = '/imgs/product-placeholder.svg';
         let roProvinces = [];
         let roCities = [];
         let roDistricts = [];
@@ -977,7 +969,7 @@
           <img src="${item.image}" alt="${item.name}" class="w-16 h-16 rounded-xl object-cover flex-shrink-0" />
           <div class="flex-1 min-w-0">
             <p class="font-semibold text-slate-800 text-sm line-clamp-2 mb-0.5">${item.name}</p>
-            <p class="text-xs text-slate-500 mb-2">${item.variant}</p>
+            ${/^(varian: standar|-)$/i.test(item.variant) ? '' : `<p class="text-xs text-slate-500 mb-2">${item.variant}</p>`}
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 ${isRedeemCheckout

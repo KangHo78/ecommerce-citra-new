@@ -69,7 +69,7 @@ onMounted(() => {
 
 <template>
     <section class="mobile-screen" aria-labelledby="mobile-route-heading">
-        <span class="mobile-eyebrow">Akun customer</span><h1 id="mobile-route-heading" tabindex="-1">Profil</h1>
+        <h1 id="mobile-route-heading" tabindex="-1">Profil</h1>
         <p v-if="error" class="mobile-alert" role="alert">{{ error }}</p>
         <div v-if="loading" class="mobile-skeleton-list" aria-busy="true"><span v-for="item in 4" :key="item"></span></div>
         <template v-else-if="account">

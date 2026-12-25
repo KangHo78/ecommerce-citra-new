@@ -36,10 +36,10 @@
         </div>
     </div>
 
-    <section class="ec-page-hero py-8">
-        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-            <h1 class="text-2xl md:text-3xl font-bold mb-2">{{ __('storefront.search_results') }}</h1>
-            <p id="searchMeta" class="ec-page-hero-copy text-sm"></p>
+    <section class="pt-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <h1 class="text-2xl font-bold text-slate-950 md:text-3xl">{{ __('storefront.search_results') }}</h1>
+            <p id="searchMeta" class="mt-1 text-sm text-slate-600"></p>
         </div>
     </section>
 
@@ -77,7 +77,7 @@
                         </div>
                     </div>
 
-                    <div class="flat-filter-section">
+                    <div data-stock-info class="flat-filter-section">
                         <h4 class="mb-3 text-sm font-medium text-slate-950">{{ __('storefront.product_status') }}</h4>
                         <label data-stock-info class="flex items-center gap-2 text-sm text-slate-700"><input id="filterStock" type="checkbox" class="accent-blue-500" onchange="applyFilters()"> {{ __('storefront.in_stock_only') }}</label>
                     </div>
@@ -99,7 +99,12 @@
 
             <main class="flex-1">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                    <p class="text-sm text-slate-500" id="resultCount">{{ __('storefront.showing_products', ['count' => 0]) }}</p>
+                    <div>
+                        <p class="text-sm text-slate-500" id="resultCount">{{ __('storefront.showing_products', ['count' => 0]) }}</p>
+                        @if (($catalogTaxNote = \App\Support\TaxNote::forCatalog()) !== '')
+                            <p class="mt-0.5 text-xs text-slate-500" data-testid="catalog-tax-note">{{ $catalogTaxNote }}</p>
+                        @endif
+                    </div>
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                         <div class="flex items-center gap-2 sm:hidden">
                             <button type="button" onclick="openMobileFilter()" class="w-11 h-11 rounded-xl border border-slate-200 bg-white text-slate-600 flex items-center justify-center"><i class="ri-filter-3-line"></i></button>
@@ -115,7 +120,10 @@
                     </div>
                 </div>
 
-                <div id="searchResultGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4"></div>
+                <div id="searchResultGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2 sm:gap-4">
+@foreach (($results ?? []) as $card)<x-storefront-product-card :product="$card" />
+@endforeach
+                </div>
                 <div id="searchLoadMoreWrapper" class="hidden mt-8 flex justify-center">
                     <button type="button" id="searchLoadMoreBtn" onclick="loadMoreResults()"
                         class="inline-flex items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-5 py-2.5 text-sm font-semibold text-blue-700 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-colors disabled:opacity-50">
@@ -124,10 +132,25 @@
                     </button>
                 </div>
                 <div id="emptyState" class="hidden text-center py-16 bg-white rounded-2xl border border-slate-100">
-                    <div class="text-5xl mb-3">🔎</div>
-                    <p class="text-lg font-semibold text-slate-700">{{ __('storefront.product_not_found') }}</p>
-                    <p class="text-slate-500 text-sm mt-1 mb-5">{{ __('storefront.adjust_search') }}</p>
-                    <button onclick="resetFilters()" class="bg-blue-500 text-white px-6 py-2.5 rounded-xl font-medium hover:bg-blue-600 transition-colors">{{ __('storefront.reset_filters') }}</button>
+                    @php
+                        $notFoundWhatsapp = \App\Support\WhatsappLink::withText($appStoreSettings['social_whatsapp'] ?? '', __('storefront.search_whatsapp_message', ['query' => $query]));
+                    @endphp
+                    <p class="text-lg font-semibold text-slate-800">{{ __('storefront.product_not_found') }}</p>
+                    <p class="mx-auto mt-1 mb-5 max-w-md px-4 text-sm text-slate-600">{{ __('storefront.search_empty_hint') }}</p>
+                    <div class="flex flex-wrap justify-center gap-3 px-4">
+                        <button type="button" onclick="resetFilters()" class="ec-btn ec-btn-outline">{{ __('storefront.reset_filters') }}</button>
+                        @if ($notFoundWhatsapp !== '')
+                            <a href="{{ $notFoundWhatsapp }}" target="_blank" rel="noopener noreferrer" class="ec-btn ec-btn-secondary" data-testid="search-empty-whatsapp">{{ __('storefront.search_ask_whatsapp') }}</a>
+                        @endif
+                    </div>
+                    @if (!empty($browseCategories))
+                        <p class="mt-8 text-sm font-semibold text-slate-800">{{ __('storefront.search_browse_categories') }}</p>
+                        <div class="mt-3 flex flex-wrap justify-center gap-2 px-4" data-testid="search-empty-categories">
+                            @foreach ($browseCategories as $browseCategory)
+                                <a href="{{ $browseCategory['url'] }}" class="inline-flex min-h-11 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-700 hover:border-blue-700 hover:text-blue-700">{{ $browseCategory['name'] }}</a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
             </main>
         </div>
@@ -142,14 +165,9 @@
         'inStock' => __('storefront.in_stock'),
         'showingProducts' => __('storefront.showing_products', ['count' => ':count']),
         'showingResultsFor' => __('storefront.showing_results_for', ['count' => ':count', 'query' => ':query']),
-        'industrialProduct' => __('storefront.industrial_product'),
-        'industrialPartner' => __('storefront.industrial_partner'),
-        'stock' => __('storefront.stock', ['count' => ':count']),
-        'outOfStock' => __('storefront.out_of_stock'),
-        'unit' => __('storefront.unit'),
-        'sold' => __('storefront.sold', ['count' => ':count']),
     ];
 @endphp
+@include('partials.product-card-script')
 <script>
     const query = @json($query);
     // Hasil cari per halaman dari server (FrontendController::catalogProducts view=search).
@@ -364,32 +382,7 @@
         }
         empty.classList.add('hidden');
 
-        grid.innerHTML = products.map((p) => {
-            const productUrl = `{{ url('/detail-produk') }}/${encodeURIComponent(p.slug)}`;
-            const variants = Array.isArray(p.variants) ? p.variants.map(v => v.value).filter(Boolean) : [];
-            const variantLabel = p.variant || variants.slice(0, 2).join(' · ') || p.category || searchText.industrialProduct;
-            const discount = Number(p.originalPrice) > Number(p.price) ? Math.round((1 - Number(p.price) / Number(p.originalPrice)) * 100) : 0;
-            return `
-            <article class="store-product-card group">
-                <div class="store-product-media">
-                    <a href="${productUrl}" class="block h-full" aria-label="Lihat ${escapeHtml(p.name)}">
-                        <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-                    </a>
-                    ${discount > 0 ? `<span class="absolute left-2.5 top-2.5 rounded-md bg-rose-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">-${discount}%</span>` : ''}
-                </div>
-                <div class="store-product-body">
-                    <a href="${productUrl}" class="store-product-name line-clamp-2 hover:text-blue-700">${escapeHtml(p.name)}</a>
-                    <p class="store-product-variant truncate">${escapeHtml(variantLabel)}</p>
-                    <p class="store-product-price">Rp ${Number(p.price || 0).toLocaleString('id-ID')}</p>
-                    <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>${Number(p.stock || 0) > 0 ? `${searchText.stock.replace(':count', Number(p.stock).toLocaleString())} ${escapeHtml(p.unit || 'pcs')}` : searchText.outOfStock} &middot; </span>${searchText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
-                    <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${escapeHtml(p.storeName || searchText.industrialPartner)}</span></p>
-                    <div class="store-product-meta">
-                        <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>${Number(p.rating || 0).toFixed(1)} <span class="font-normal text-slate-400">(${Number(p.reviews || 0).toLocaleString('id-ID')})</span></span>
-                        <span>${searchText.sold.replace(':count', Number(p.sold || 0).toLocaleString())}</span>
-                    </div>
-                </div>
-            </article>`;
-        }).join('');
+        grid.innerHTML = products.map((p) => storefrontProductCard(p)).join('');
     }
 
     function applyFilters() {

@@ -20,6 +20,7 @@ if (root) {
         logoUrl: root.dataset.logoUrl || '/logo/BOQ.CO.ID/BOQ.CO.ID-1.png',
         boqiMascotUrl: root.dataset.boqiMascotUrl || '/imgs/boqi/iboq-mascot.webp',
         supportWhatsapp: root.dataset.supportWhatsapp || '',
+        taxNote: root.dataset.taxNote || '',
         appVersion: root.dataset.appVersion || 'rollout-6',
         apiBase: root.dataset.apiBase || '/api/mobile/v1',
         pilot: root.dataset.pilot === 'true',

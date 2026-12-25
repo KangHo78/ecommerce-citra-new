@@ -5,8 +5,12 @@ namespace App\Http\Resources\Api\Mobile\V1;
 use App\Support\StockTracking;
 use App\Http\Resources\Api\V1\ProductVariantResource;
 use App\Models\Product;
+use App\Services\ProductFamilyService;
+use App\Services\ProductPhotoService;
 use App\Services\ProductSpecificationService;
 use App\Support\CatalogImageUrl;
+use App\Support\ProductNameSpecs;
+use App\Support\TaxNote;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -53,16 +57,28 @@ class MobileProductDetailResource extends JsonResource
             ->filter(fn ($specification) => $specification['values']->isNotEmpty())
             ->values() ?? collect();
 
+        $illustration = app(ProductPhotoService::class)->illustrations([$this->resource])[(int) $this->id] ?? null;
+        $hasAttributes = $variants->contains(fn ($variant) => $variant->attributeValues->isNotEmpty());
+
         return [
             'id' => (int) $this->id,
             'name' => (string) $this->name,
             'slug' => (string) $this->slug,
             'description' => (string) ($this->description ?? ''),
-            'image' => CatalogImageUrl::make($this->firstAvailableImagePath()),
+            'image' => CatalogImageUrl::make($illustration ?? $this->firstAvailableImagePath()),
+            'is_illustration' => $illustration !== null,
             'images' => $images,
             'specification_image' => CatalogImageUrl::make($this->specification_image),
             'price_min' => $prices->isNotEmpty() ? $prices->min() : null,
             'price_max' => $prices->isNotEmpty() ? $prices->max() : null,
+            // Dari nama barang, hanya bila ERP belum mengirim atribut.
+            'name_specs' => $hasAttributes ? [] : array_map(
+                fn (array $spec) => ['label' => __('storefront.name_specs.'.$spec['key']), 'value' => $spec['value']],
+                ProductNameSpecs::parse((string) $this->name)
+            ),
+            'availability_note' => StockTracking::enabled() ? '' : __('storefront.availability_note'),
+            'sizes' => app(ProductFamilyService::class)->sizes($this->resource),
+            'tax' => TaxNote::forCompany($this->company_id),
             'in_stock' => $variants->contains(fn ($variant) => StockTracking::available($variant->stock ?? 0)),
             'seller' => [
                 'name' => (string) ($this->company?->name ?? ''),

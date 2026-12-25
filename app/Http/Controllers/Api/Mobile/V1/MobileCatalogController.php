@@ -10,8 +10,9 @@ use App\Models\Banner;
 use App\Models\CategoryDetail;
 use App\Models\MainCategory;
 use App\Models\Product;
-use App\Models\ProductVariant;
-use App\Models\TransactionDetail;
+use App\Services\ProductFamilyService;
+use App\Services\ProductPhotoService;
+use App\Services\StorefrontCatalog;
 use App\Support\CatalogImageUrl;
 use App\Support\ProductSearch;
 use Illuminate\Database\Eloquent\Builder;
@@ -29,16 +30,13 @@ class MobileCatalogController extends Controller
     // Kode atribut spesifikasi yang menyimpan ukuran produk (lihat template spesifikasi dinamis).
     private const SIZE_ATTRIBUTE_CODES = ['size_inch', 'nominal_size', 'size', 'diameter', 'thread_size'];
 
-    private const SOLD_TRANSACTION_STATUSES = ['paid', 'settlement', 'capture', 'process', 'processing', 'kirim', 'shipping', 'shipped', 'selesai', 'completed', 'delivered'];
-
     public function home(Request $request): JsonResponse
     {
-        // Saat stok dilacak, beranda hanya menampilkan produk yang punya minimal satu varian berstok.
-        $products = $this->baseProductQuery()
-            ->when(StockTracking::enabled(), fn ($query) => $query->whereHas('productVariants', fn ($variant) => $variant->where('stock', '>', 0)))
-            ->latest('id')
-            ->limit(8)
-            ->get();
+        // Urutan sama dengan beranda web: yang laku dulu, lalu bergantian antar kategori.
+        $ids = app(StorefrontCatalog::class)->cachedFirstPage('featured', 8)['data']->pluck('id')->all();
+        $products = $this->baseProductQuery()->whereIn('products.id', $ids)->get()
+            ->sortBy(fn (Product $product) => array_search($product->id, $ids, true))->values();
+        $this->attachCardData($products);
 
         return response()->json([
             'data' => [
@@ -78,10 +76,14 @@ class MobileCatalogController extends Controller
         $perPage = (int) ($validated['per_page'] ?? 12);
 
         if (in_array($sort, self::SIZE_SORTS, true)) {
+            // Urut ukuran berarti pembeli ingin melihat tiap ukuran, jadi tidak digabung per jenis.
             $paginator = $this->paginateBySize($request, $query, $sort === 'size_desc', $perPage);
+            $this->attachIllustrations($paginator->getCollection());
         } else {
-            $this->applySort($query, $sort);
+            $matches = filled($validated['q'] ?? null) || isset($validated['min_price']) || isset($validated['max_price']) ? clone $query : null;
+            $this->applySort(ProductFamilyService::collapse($query), $sort);
             $paginator = $query->paginate($perPage)->withQueryString();
+            $this->attachCardData($paginator->getCollection(), $matches);
         }
 
         return MobileProductListResource::collection($paginator)->response();
@@ -101,7 +103,7 @@ class MobileCatalogController extends Controller
         $product = Product::query()
             ->storefrontVisible()
             ->where('slug', $slug)
-            ->firstOrFail(['id', 'company_id', 'main_category_id', 'category_detail_id']);
+            ->firstOrFail(['id', 'company_id', 'main_category_id', 'category_detail_id', 'family_key']);
 
         $limit = 8;
         $related = collect();
@@ -118,10 +120,12 @@ class MobileCatalogController extends Controller
                 break;
             }
 
-            $query = $this->baseProductQuery()->whereKeyNot($product->id);
+            $query = $this->baseProductQuery()->whereKeyNot($product->id)
+                ->when($product->family_key !== null, fn ($q) => $q->where(fn ($other) => $other->whereNull('family_key')->orWhere('family_key', '!=', $product->family_key)));
             if ($scope($query) === null) {
                 continue;
             }
+            ProductFamilyService::collapse($query);
 
             $related = $related->merge($query
                 ->whereNotIn('products.id', $related->pluck('id'))
@@ -129,6 +133,8 @@ class MobileCatalogController extends Controller
                 ->limit($remaining)
                 ->get());
         }
+
+        $this->attachCardData($related);
 
         return response()->json([
             'data' => MobileProductListResource::collection($related->values())->resolve($request),
@@ -146,9 +152,30 @@ class MobileCatalogController extends Controller
         $this->applySearch($query, $term);
         ProductSearch::orderByRelevance($query, $term);
 
+        $products = $query->latest('id')->limit(8)->get();
+        $this->attachIllustrations($products);
+
         return response()->json([
-            'data' => MobileProductListResource::collection($query->latest('id')->limit(8)->get())->resolve($request),
+            'data' => MobileProductListResource::collection($products)->resolve($request),
         ]);
+    }
+
+    /** Ringkasan jenis, ukuran, dan foto ilustrasi untuk kartu (dibaca MobileProductListResource). */
+    private function attachCardData(iterable $products, ?Builder $matches = null): void
+    {
+        $families = app(ProductFamilyService::class)->summaries($products, $matches);
+        foreach ($products as $product) {
+            $product->setRelation('familySummary', $families[(int) $product->id] ?? null);
+        }
+        $this->attachIllustrations($products);
+    }
+
+    private function attachIllustrations(iterable $products): void
+    {
+        $illustrations = app(ProductPhotoService::class)->illustrations($products);
+        foreach ($products as $product) {
+            $product->setRelation('illustrationImage', $illustrations[(int) $product->id] ?? null);
+        }
     }
 
     private function baseProductQuery(bool $detail = false): Builder
@@ -206,44 +233,18 @@ class MobileCatalogController extends Controller
 
     private function applySearch(Builder $query, string $term): void
     {
-        ProductSearch::apply($query, $term, function ($product, string $like): void {
-            $product
-                ->whereRaw('LOWER(name) like ?', [$like])
-                ->orWhereRaw('LOWER(COALESCE(description, ?)) like ?', ['', $like])
-                ->orWhereHas('company', fn ($company) => $company->whereRaw('LOWER(name) like ?', [$like]))
-                ->orWhereHas('mainCategory', fn ($category) => $category->whereRaw('LOWER(name) like ?', [$like]))
-                ->orWhereHas('categoryDetail', fn ($category) => $category->whereRaw('LOWER(name) like ?', [$like]))
-                ->orWhereHas('productVariants', function ($variant) use ($like) {
-                    $variant
-                        ->whereRaw('LOWER(COALESCE(sku, ?)) like ?', ['', $like])
-                        ->orWhereHas('variant', fn ($value) => $value
-                            ->whereRaw('LOWER(name) like ?', [$like])
-                            ->orWhereRaw('LOWER(value) like ?', [$like]))
-                        ->orWhereHas('attributeValues', fn ($attribute) => $attribute
-                            ->whereRaw('LOWER(COALESCE(value_text, ?)) like ?', ['', $like])
-                            ->orWhereRaw('CAST(value_number AS CHAR) like ?', [$like]));
-                });
-        });
+        ProductSearch::apply($query, $term, ['company']);
     }
 
     private function applySort(Builder $query, string $sort): void
     {
         match ($sort) {
-            'best_selling' => $query
-                ->orderByDesc(TransactionDetail::query()
-                    ->selectRaw('COALESCE(SUM(transaction_details.quantity), 0)')
-                    ->whereColumn('transaction_details.product_id', 'products.id')
-                    ->whereHas('transaction', fn ($transaction) => $transaction
-                        ->whereIn(DB::raw('LOWER(status)'), self::SOLD_TRANSACTION_STATUSES)))
-                ->latest('id'),
+            // Terjual dan harga dihitung untuk semua ukuran sejenis, sama seperti angka di kartu.
+            'best_selling' => app(StorefrontCatalog::class)->sort($query, 'sold'),
+            'price_asc' => app(StorefrontCatalog::class)->sort($query, 'cheap'),
+            'price_desc' => app(StorefrontCatalog::class)->sort($query, 'expensive'),
             'name_asc' => $query->orderBy('name'),
             'name_desc' => $query->orderByDesc('name'),
-            'price_asc' => $query->orderBy(ProductVariant::query()
-                ->selectRaw('MIN(price)')
-                ->whereColumn('product_variants.product_id', 'products.id')),
-            'price_desc' => $query->orderByDesc(ProductVariant::query()
-                ->selectRaw('MIN(price)')
-                ->whereColumn('product_variants.product_id', 'products.id')),
             default => $query->latest('id'),
         };
     }
@@ -370,19 +371,19 @@ class MobileCatalogController extends Controller
         $visibleProducts = Product::query()->storefrontVisible()->whereHas('productVariants');
         $mainCounts = (clone $visibleProducts)
             ->whereNotNull('main_category_id')
-            ->selectRaw('main_category_id, COUNT(*) as aggregate')
+            ->selectRaw('main_category_id, COUNT(DISTINCT '.ProductFamilyService::GROUP.') as aggregate')
             ->groupBy('main_category_id')
             ->pluck('aggregate', 'main_category_id');
         $detailCounts = (clone $visibleProducts)
             ->whereNotNull('category_detail_id')
-            ->selectRaw('category_detail_id, COUNT(*) as aggregate')
+            ->selectRaw('category_detail_id, COUNT(DISTINCT '.ProductFamilyService::GROUP.') as aggregate')
             ->groupBy('category_detail_id')
             ->pluck('aggregate', 'category_detail_id');
 
         $query = MainCategory::query()
             ->whereKey($mainCounts->keys())
             ->with(['categoryDetails' => fn ($details) => $details->whereKey($detailCounts->keys())->orderBy('name')])
-            ->orderBy('name');
+            ->storefrontOrder();
 
         if ($limit !== null) {
             $query->limit($limit);

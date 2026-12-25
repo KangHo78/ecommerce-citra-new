@@ -1,10 +1,11 @@
 <script setup>
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, inject, nextTick, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MobileCatalogState from '../components/MobileCatalogState.vue';
 import MobileIcon from '../components/MobileIcon.vue';
 import MobileProductCard from '../components/MobileProductCard.vue';
 import MobileProductGallery from '../components/MobileProductGallery.vue';
+import MobileSizePicker from '../components/MobileSizePicker.vue';
 import MobileVariantSelector from '../components/MobileVariantSelector.vue';
 import { request } from '../services/api';
 import { sanitizeHtml } from '../services/html';
@@ -13,6 +14,7 @@ import { useCommerceStore } from '../stores/commerce';
 import { trackMobileEvent } from '../services/telemetry';
 import { useSessionStore } from '../stores/session';
 
+const config = inject('mobileConfig');
 const route = useRoute();
 const router = useRouter();
 const session = useSessionStore();
@@ -46,6 +48,22 @@ const galleryImages = computed(() => {
 const formatPrice = (value) => value === null || value === undefined
     ? 'Hubungi kami'
     : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value);
+
+const priceWithTax = computed(() => {
+    const price = selectedVariant.value?.price ?? product.value?.price_min;
+    return product.value?.tax && price ? Math.round(price * (1 + product.value.tax.rate / 100)) : null;
+});
+
+const stockUrl = computed(() => {
+    if (!config?.supportWhatsapp || !product.value) return '';
+    try {
+        const url = new URL(config.supportWhatsapp, window.location.origin);
+        url.searchParams.set('text', `Halo, saya ingin menanyakan stok dan estimasi kirim ${product.value.name} (SKU ${selectedVariant.value?.sku || '-'}).`);
+        return url.toString();
+    } catch {
+        return config.supportWhatsapp;
+    }
+});
 
 const load = async () => {
     loading.value = true;
@@ -151,6 +169,7 @@ watch(() => route.params.slug, load, { immediate: true });
                 :alt="product.name"
                 :focus-image="selectedVariant?.image || ''"
             />
+            <p v-if="product.is_illustration" class="mobile-tax-note">Foto ilustrasi. Bentuk dan ukuran barang bisa berbeda.</p>
             <div class="mobile-detail-heading">
                 <div>
                     <span class="mobile-eyebrow">{{ product.category.name || 'Produk' }}</span>
@@ -160,7 +179,10 @@ watch(() => route.params.slug, load, { immediate: true });
             </div>
             <p class="mobile-share-status" aria-live="polite">{{ shareStatus }}</p>
             <p class="mobile-detail-price">{{ formatPrice(selectedVariant?.price ?? product.price_min) }}</p>
+            <p v-if="product.tax" class="mobile-tax-note">{{ product.tax.label }}<template v-if="priceWithTax !== null"> | {{ formatPrice(priceWithTax) }} termasuk pajak</template></p>
             <p class="mobile-detail-seller">Dijual oleh <strong>{{ product.seller.name }}</strong></p>
+
+            <MobileSizePicker v-if="product.sizes?.length" :sizes="product.sizes" :format-price="formatPrice" />
 
             <section v-if="product.variants.length > 1" class="mobile-variant-picker" aria-labelledby="mobile-variant-heading">
                 <h2 id="mobile-variant-heading">Pilih varian</h2>
@@ -181,12 +203,18 @@ watch(() => route.params.slug, load, { immediate: true });
                 </div>
             </section>
 
-            <section v-if="selectedVariantSpecs.length || selectedVariant?.sku" class="mobile-detail-section">
+            <p v-if="product.availability_note" class="mobile-tax-note">{{ product.availability_note }} <a v-if="stockUrl" :href="stockUrl" target="_blank" rel="noopener noreferrer">Tanya stok dulu</a></p>
+
+            <section v-if="selectedVariantSpecs.length || product.name_specs?.length || selectedVariant?.sku" class="mobile-detail-section">
                 <h2>{{ product.variants.length > 1 ? 'Detail varian terpilih' : 'Detail produk' }}</h2>
                 <dl class="mobile-specifications">
                     <template v-if="selectedVariant?.sku">
                         <dt>SKU</dt>
                         <dd>{{ selectedVariant.sku }}</dd>
+                    </template>
+                    <template v-for="spec in product.name_specs || []" :key="spec.label">
+                        <dt>{{ spec.label }}</dt>
+                        <dd>{{ spec.value }}</dd>
                     </template>
                     <template v-for="attribute in selectedVariantSpecs" :key="attribute.code">
                         <dt>{{ attribute.name }}</dt>

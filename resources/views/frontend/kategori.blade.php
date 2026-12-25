@@ -255,22 +255,25 @@
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                 </svg>
+                @if (($selectedCategorySlug ?? '') !== '' && !empty($selectedParent))
+                    <a href="{{ route('frontend.kategori', ['parent' => $selectedParent->slug]) }}" class="hover:text-blue-600 transition-colors">{{ $selectedParent->name }}</a>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" /></svg>
+                @endif
                 <span id="breadcrumb-cat" class="text-slate-800 font-medium">{{ $selectedLabel ?? __('storefront.all_categories') }}</span>
             </nav>
         </div>
     </div>
 
-    <!-- HERO KATEGORI -->
-    <div class="ec-page-hero py-8">
-        <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6">
-            <h1 class="text-2xl md:text-3xl font-bold mb-2" id="pageTitle">{{ $selectedLabel ?? __('storefront.all_categories') }}</h1>
-            <p class="ec-page-hero-copy text-sm">{{ __('storefront.catalog_intro') }}</p>
+    <!-- JUDUL KATEGORI -->
+    <div class="pt-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6">
+            <h1 class="text-2xl font-bold text-slate-950 md:text-3xl" id="pageTitle">{{ $selectedLabel ?? __('storefront.all_categories') }}</h1>
             <!-- Search Mobile -->
             <form action="{{ route('frontend.search') }}" method="GET"
-                class="mt-4 md:hidden flex items-center bg-white/15 border border-white/30 rounded-xl overflow-hidden backdrop-blur-sm">
+                class="mt-4 md:hidden flex items-center border border-slate-300 bg-white rounded-xl overflow-hidden">
                 <input type="text" id="mobileSearchInput" name="q" placeholder="{{ __('storefront.search_products') }}..."
                     class="flex-1 px-4 py-2.5 text-sm outline-none bg-white/95 text-slate-800" />
-                <button type="submit" class="w-14 h-full text-white flex items-center justify-center transition-colors">
+                <button type="submit" class="min-h-11 w-14 text-blue-700 flex items-center justify-center" aria-label="{{ __('storefront.search_products') }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                             d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -280,16 +283,28 @@
         </div>
     </div>
 
+    @if (!empty($selectedParent))
+        <!-- SUBKATEGORI -->
+        @if (count($itemFacets ?? []) > 1)
+            <nav class="max-w-7xl mx-auto px-4 pt-4 pb-6 sm:px-6" aria-label="{{ __('storefront.subcategories') }}" data-testid="subcategories">
+                <ul class="category-chips" id="subcategoryList">
+                    <li><a href="{{ route('frontend.kategori', ['parent' => $selectedParent->slug]) }}" @if (($selectedCategorySlug ?? '') === '') aria-current="page" @endif>{{ __('storefront.show_all') }}</a></li>
+                    @foreach ($itemFacets as $facet)
+                        {{-- Yang dipilih selalu terlihat walau berada di luar batas awal. --}}
+                        <li @if ($loop->index >= 14 && $facet['slug'] !== $selectedCategorySlug) data-more hidden @endif><a href="{{ route('frontend.kategori', ['parent' => $selectedParent->slug, 'category' => $facet['slug']]) }}" @if ($facet['slug'] === $selectedCategorySlug) aria-current="page" @endif>{{ $facet['name'] }} <span>{{ number_format($facet['count'], 0, ',', '.') }}</span></a></li>
+                    @endforeach
+                    @if (count($itemFacets) > 14)
+                        <li><button type="button" onclick="document.querySelectorAll('#subcategoryList [data-more]').forEach((item) => { item.hidden = false; }); this.parentElement.remove();">{{ __('storefront.more_subcategories', ['count' => count($itemFacets) - 14]) }}</button></li>
+                    @endif
+                </ul>
+            </nav>
+        @else
+            <div class="pb-6"></div>
+        @endif
+    @else
     <!-- CATEGORY GRID (All Categories) -->
-    <div id="allCategoriesSection" class="max-w-7xl mx-auto px-4 sm:px-6 pt-6 pb-4">
-        <div class="flex items-center justify-between mb-4">
-            <div class="flex items-center gap-2">
-                <div class="ec-section-marker"></div>
-                <h2 class="text-base font-bold text-slate-800">{{ __('storefront.all_categories') }}</h2>
-            </div>
-            <span class="text-xs text-slate-400">{{ __('storefront.available_categories', ['count' => collect($categoryTree ?? [])->count()]) }}</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 mb-6">
+    <div id="allCategoriesSection" class="max-w-7xl mx-auto px-4 sm:px-6 pt-4 pb-2">
+        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 mb-6">
             @foreach (($categoryTree ?? collect()) as $mainCategory)
                 @php
                     $mainCategoryImage = trim((string) ($mainCategory->image ?? ''));
@@ -321,7 +336,7 @@
 
                     <!-- Text -->
                     <div class="flex-1 min-w-0 relative z-10">
-                        <p class="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors truncate leading-tight">{{ $mainCategory->name }}</p>
+                        <p class="text-sm font-bold text-slate-800 group-hover:text-blue-700 transition-colors leading-tight">{{ $mainCategory->name }}</p>
                     </div>
 
                     <!-- Arrow -->
@@ -330,6 +345,8 @@
             @endforeach
         </div>
     </div>
+
+    @endif
 
     @php
         $initialVisualCategory = null;
@@ -457,7 +474,7 @@
                             <div id="filterVariantList" class="hidden pt-3"></div>
                         </div>
 
-                        <div class="flat-filter-section">
+                        <div data-stock-info class="flat-filter-section">
                             <h4 class="mb-3 text-sm font-medium text-slate-950">{{ __('storefront.product_status') }}</h4>
                             <label data-stock-info class="flex items-center gap-2 text-sm text-slate-700"><input id="filterStock" type="checkbox" class="accent-blue-500" onchange="applyFilter()"> {{ __('storefront.in_stock_only') }}</label>
                         </div>
@@ -479,7 +496,12 @@
                 <!-- Toolbar -->
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
                     <div>
-                        <p class="text-sm text-slate-500" id="resultCount">{{ __('storefront.showing_products', ['count' => 16]) }}</p>
+                        <div>
+                            <p class="text-sm text-slate-500" id="resultCount">{{ __('storefront.showing_products', ['count' => 16]) }}</p>
+                            @if (($catalogTaxNote = \App\Support\TaxNote::forCatalog()) !== '')
+                                <p class="mt-0.5 text-xs text-slate-500" data-testid="catalog-tax-note">{{ $catalogTaxNote }}</p>
+                            @endif
+                        </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 sm:gap-3">
                         <div class="flex items-center gap-2 sm:hidden">
@@ -519,6 +541,8 @@
 
                 <!-- Products -->
                 <div id="prodGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 sm:gap-4">
+@foreach (($productsJson ?? []) as $card)<x-storefront-product-card :product="$card" wishlist="toggleWishlist" />
+@endforeach
                 </div>
 
                 <!-- Empty State -->
@@ -564,14 +588,7 @@
             'newBadge' => __('storefront.new_badge'),
             'bestSellingBadge' => __('storefront.best_selling_badge'),
             'details' => __('storefront.details'),
-            'industrialProduct' => __('storefront.industrial_product'),
             'industrialPartner' => __('storefront.industrial_partner'),
-            'viewProduct' => __('storefront.view_product', ['product' => ':product']),
-            'addToWishlist' => __('storefront.add_to_wishlist', ['product' => ':product']),
-            'stock' => __('storefront.stock', ['count' => ':count']),
-            'outOfStock' => __('storefront.out_of_stock'),
-            'unit' => __('storefront.unit'),
-            'sold' => __('storefront.sold', ['count' => ':count']),
             'searchVariant' => __('storefront.search_variant_placeholder', ['variant' => ':variant']),
             'item' => __('storefront.items'),
             'showAll' => __('storefront.show_all'),
@@ -590,6 +607,7 @@
             'sortChanged' => __('storefront.sort_changed'),
         ];
     @endphp
+    @include('partials.product-card-script')
     <script>
         // Katalog per halaman dari server (FrontendController::catalogProducts); allProducts = produk yang sudah dimuat.
         let allProducts = @json($productsJson);
@@ -799,28 +817,20 @@
             grid.innerHTML = visibleProducts.map(p => {
                 const disc = p.origPrice > p.price ? Math.round((1 - p.price / p.origPrice) * 100) : 0;
                 const priceLabel = `Rp ${Number(p.price).toLocaleString('id-ID')}`;
-                const badge = p.isFlashSale ?
-                    `<span class="badge-promo text-white text-[10px] font-bold px-2 py-0.5 rounded-full">-${disc}%</span>` :
-                    p.badge === 'new' ?
-                    `<span class="badge-new text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${catalogText.newBadge}</span>` :
-                    p.badge === 'best' ?
-                    `<span class="bg-blue-500 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">${catalogText.bestSellingBadge}</span>` :
-                    '';
+                const badge = p.isFlashSale ? `<span class="store-product-badge is-static is-sale">-${disc}%</span>` :
+                    p.badge === 'new' ? `<span class="store-product-badge is-static is-new">${catalogText.newBadge}</span>` :
+                    p.badge === 'best' ? `<span class="store-product-badge is-static is-best">${catalogText.bestSellingBadge}</span>` : '';
 
                 if (viewMode === 'list') {
                     return `<div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden flex gap-4 p-4 card-hover">
             <a href="{{ url('/detail-produk') }}/${p.slug}" class="flex-shrink-0">
-              <img src="${p.image}" alt="${p.name}" class="w-28 h-28 object-cover rounded-xl" />
+              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" class="w-28 h-28 object-cover rounded-xl" />
             </a>
             <div class="flex-1 flex flex-col justify-between">
               <div>
                 <div class="flex gap-2 mb-1">${badge}</div>
-                <a href="{{ url('/detail-produk') }}/${p.slug}" class="font-semibold text-slate-800 hover:text-blue-600 transition-colors">${p.name}</a>
-                <div class="flex items-center gap-1 mt-1">
-                  <svg class="h-3 w-3 flex-none text-amber-500" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>
-                  <span class="text-xs font-medium text-slate-700">${p.rating}</span>
-                  <span class="text-xs text-slate-400">(${p.reviews}) &bull; ${p.sold.toLocaleString()} terjual</span>
-                </div>
+                <a href="{{ url('/detail-produk') }}/${p.slug}" class="font-semibold text-slate-800 hover:text-blue-600 transition-colors">${escapeHtml(p.name)}</a>
+                <p class="mt-1 text-sm text-slate-600">${escapeHtml(p.subtitle)}</p>
                 <p class="store-product-seller mt-1"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${escapeHtml(p.storeName || catalogText.industrialPartner)}</span></p>
               </div>
               <div class="flex items-center justify-between">
@@ -840,31 +850,7 @@
             </div>
           </div>`;
                 }
-                const productUrl = `{{ url('/detail-produk') }}/${encodeURIComponent(p.slug)}`;
-                const variantValues = Array.isArray(p.variants) ? p.variants.map(v => v.value).filter(Boolean) : [];
-                const variantLabel = variantValues.slice(0, 2).join(' · ') || p.cat || catalogText.industrialProduct;
-                return `<article class="store-product-card group" data-id="${p.id}">
-          <div class="store-product-media">
-            <a href="${productUrl}" class="block h-full" aria-label="${escapeHtml(catalogText.viewProduct.replace(':product', p.name))}">
-              <img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}" loading="lazy" />
-            </a>
-            <div class="absolute left-2.5 top-2.5 flex gap-1">${badge}</div>
-            <button onclick="toggleWishlist(${p.id})" data-wishlist-btn data-product-id="${p.id}" class="store-wishlist-button" aria-label="${escapeHtml(catalogText.addToWishlist.replace(':product', p.name))}">
-              <svg class="h-4 w-4" fill="${p.isWishlisted ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-            </button>
-          </div>
-          <div class="store-product-body">
-            <a href="${productUrl}" class="store-product-name line-clamp-2 hover:text-blue-700">${escapeHtml(p.name)}</a>
-            <p class="store-product-variant truncate">${escapeHtml(variantLabel)}</p>
-            <p class="store-product-price">${priceLabel}</p>
-            <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>${Number(p.stock || 0) > 0 ? `${catalogText.stock.replace(':count', Number(p.stock).toLocaleString())} ${escapeHtml(p.unit || 'pcs')}` : catalogText.outOfStock} &middot; </span>${catalogText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
-            <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${escapeHtml(p.storeName || catalogText.industrialPartner)}</span></p>
-            <div class="store-product-meta">
-              <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>${Number(p.rating || 0).toFixed(1)} <span class="font-normal text-slate-400">(${Number(p.reviews || 0).toLocaleString('id-ID')})</span></span>
-              <span>${catalogText.sold.replace(':count', Number(p.sold || 0).toLocaleString())}</span>
-            </div>
-          </div>
-        </article>`;
+                return storefrontProductCard(p, { wishlist: 'toggleWishlist' });
             }).join('');
             syncWishlistButtons();
         }

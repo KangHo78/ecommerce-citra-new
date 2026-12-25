@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import MobileCatalogState from '../components/MobileCatalogState.vue';
 import MobileProductCard from '../components/MobileProductCard.vue';
@@ -7,6 +7,7 @@ import MobileSearchLauncher from '../components/MobileSearchLauncher.vue';
 import { request } from '../services/api';
 import { trackMobileEvent } from '../services/telemetry';
 
+const config = inject('mobileConfig');
 const route = useRoute();
 const router = useRouter();
 const products = ref([]);
@@ -25,7 +26,24 @@ let listCache = null;
 const hasMore = computed(() => Boolean(meta.value && meta.value.current_page < meta.value.last_page));
 
 const isCategory = computed(() => route.name === 'category-products');
-const title = computed(() => isCategory.value ? 'Produk kategori' : (route.query.q ? `Hasil “${route.query.q}”` : 'Semua Produk'));
+// Nama kategori diambil dari produk pertama, supaya judul langsung menyebut kategorinya.
+const categoryName = computed(() => {
+    const category = products.value[0]?.category;
+    if (!category) return '';
+    return category.slug === route.params.slug ? category.name : (category.parent_slug === route.params.slug ? category.parent_name : '');
+});
+const title = computed(() => isCategory.value ? (categoryName.value || 'Produk kategori') : (route.query.q ? `Hasil “${route.query.q}”` : 'Semua Produk'));
+const askUrl = computed(() => {
+    if (!config?.supportWhatsapp) return '';
+    try {
+        const url = new URL(config.supportWhatsapp, window.location.origin);
+        const wanted = route.query.q ? `"${route.query.q}"` : 'produk';
+        url.searchParams.set('text', `Halo, saya mencari ${wanted} di BOQ tapi belum menemukannya. Apakah barangnya tersedia?`);
+        return url.toString();
+    } catch {
+        return config.supportWhatsapp;
+    }
+});
 const filters = ref({
     sort: String(route.query.sort || 'newest'),
     in_stock: route.query.in_stock === '1',
@@ -141,7 +159,6 @@ watch(() => route.fullPath, () => {
 <template>
     <section class="mobile-screen" aria-labelledby="mobile-route-heading">
         <RouterLink v-if="isCategory" :to="{ name: 'categories' }" class="mobile-back-link">← Semua kategori</RouterLink>
-        <span class="mobile-eyebrow">Katalog mobile</span>
         <h1 id="mobile-route-heading" tabindex="-1">{{ title }}</h1>
         <div class="mobile-search-sticky"><MobileSearchLauncher :value="String(route.query.q || '')" /></div>
 
@@ -152,6 +169,8 @@ watch(() => route.fullPath, () => {
                     <select v-model="filters.sort">
                         <option value="newest">Terbaru</option>
                         <option value="best_selling">Terlaris</option>
+                        <option value="price_asc">Harga terendah</option>
+                        <option value="price_desc">Harga tertinggi</option>
                         <option value="name_asc">Nama A–Z</option>
                         <option value="name_desc">Nama Z–A</option>
                         <option value="size_asc">Ukuran terkecil</option>
@@ -169,12 +188,18 @@ watch(() => route.fullPath, () => {
                 </div>
             </div>
         </details>
+        <p v-if="!loading && !error && products.length && config.taxNote" class="mobile-tax-note">{{ config.taxNote }}</p>
 
         <div v-if="loading" class="mobile-product-grid" aria-label="Memuat produk" aria-busy="true">
             <div v-for="item in 6" :key="item" class="mobile-product-skeleton"></div>
         </div>
         <MobileCatalogState v-else-if="error" title="Produk gagal dimuat" :message="error" :retry="load" />
-        <MobileCatalogState v-else-if="!products.length" title="Produk tidak ditemukan" message="Coba kata kunci atau filter yang berbeda." />
+        <MobileCatalogState v-else-if="!products.length" title="Produk tidak ditemukan" message="Periksa ejaan, pakai kata yang lebih umum, atau tanyakan ke tim kami.">
+            <div class="mobile-empty-actions">
+                <a v-if="askUrl" :href="askUrl" target="_blank" rel="noopener noreferrer" class="mobile-primary-button">Tanya via WhatsApp</a>
+                <RouterLink :to="{ name: 'categories' }" class="mobile-secondary-button">Lihat semua kategori</RouterLink>
+            </div>
+        </MobileCatalogState>
         <div v-else class="mobile-product-grid">
             <MobileProductCard v-for="product in products" :key="product.id" :product="product" />
         </div>

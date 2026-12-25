@@ -41,7 +41,7 @@ onMounted(load);
             <div class="mobile-home-categories mobile-catalog-grid">
                 <RouterLink v-for="category in categories" :key="category.id" :to="{ name: 'category-products', params: { slug: category.slug } }">
                     <strong>{{ category.name }}</strong>
-                    <small>{{ category.products_count }} produk</small>
+                    <small>{{ category.products_count }} jenis</small>
                     <img :src="category.image || '/imgs/product-placeholder.svg'" alt="" loading="lazy" @error="useImageFallback" />
                 </RouterLink>
             </div>

@@ -3,17 +3,28 @@
 namespace App\Models;
 
 use App\Models\Concerns\DefaultsToPrimaryCompany;
+use App\Support\ProductFamily;
 use Illuminate\Database\Eloquent\Model;
 
 class Product extends Model
 {
     use DefaultsToPrimaryCompany;
 
-    protected $fillable = ['company_id', 'erp_product_id', 'erp_synced_at', 'name', 'slug', 'category_id', 'main_category_id', 'category_detail_id', 'description', 'specification_image', 'is_redeem_product', 'redeem_points', 'status'];
+    protected $fillable = ['company_id', 'erp_product_id', 'erp_synced_at', 'name', 'slug', 'family_key', 'category_id', 'main_category_id', 'category_detail_id', 'description', 'specification_image', 'is_redeem_product', 'redeem_points', 'status'];
 
     protected $casts = [
         'is_redeem_product' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        // Kunci jenis selalu mengikuti nama, perusahaan, dan kategori (termasuk saat sinkron ERP).
+        static::saving(function (self $product): void {
+            if (! $product->exists || $product->isDirty(['name', 'company_id', 'main_category_id'])) {
+                $product->family_key = ProductFamily::key($product->company_id, $product->main_category_id, (string) $product->name);
+            }
+        });
+    }
 
     public function company()
     {

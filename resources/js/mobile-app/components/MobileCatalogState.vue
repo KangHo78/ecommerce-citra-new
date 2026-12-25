@@ -12,5 +12,6 @@ defineProps({
         <h2>{{ title }}</h2>
         <p>{{ message }}</p>
         <button v-if="retry" type="button" class="mobile-secondary-button" @click="retry">Coba Lagi</button>
+        <slot />
     </div>
 </template>

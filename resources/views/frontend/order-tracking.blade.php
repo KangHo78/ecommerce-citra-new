@@ -98,7 +98,7 @@
                         <div class="divide-y divide-slate-100 px-6 sm:px-7">
                             @foreach ($transaction->details as $item)
                                 <div class="flex items-center gap-4 py-5">
-                                    <img src="{{ $item->image ?: 'https://via.placeholder.com/80x80?text=No+Image' }}" alt="{{ $item->product_name }}"
+                                    <img src="{{ $item->image ?: asset('imgs/product-placeholder.svg') }}" alt="{{ $item->product_name }}"
                                         class="h-14 w-14 rounded-2xl border border-slate-100 object-cover">
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-sm font-bold text-slate-800">{{ $item->product_name }}</p>

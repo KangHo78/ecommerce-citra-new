@@ -246,7 +246,7 @@
                     <div class="px-6 pb-6 space-y-4">
                         @foreach ($payment['items'] ?? [] as $item)
                             <div class="flex items-start gap-3">
-                                <img src="{{ !empty($item['image']) ? $item['image'] : 'https://via.placeholder.com/80x80?text=No+Image' }}"
+                                <img src="{{ !empty($item['image']) ? $item['image'] : asset('imgs/product-placeholder.svg') }}"
                                     alt="{{ $item['name'] }}"
                                     class="w-12 h-12 rounded-xl object-cover shrink-0 border border-slate-100" />
                                 <div class="flex-1 min-w-0">
@@ -451,7 +451,7 @@
                 <a href="{{ auth()->check() ? route('frontend.profil', ['tab' => 'pesanan']) : route('frontend.order-tracking.index', ['order_id' => $payment['order_id']]) }}"
                     class="flex-1 border-2 border-blue-400 text-blue-600 font-semibold py-3 rounded-xl hover:bg-blue-50 transition-colors text-sm">{{ __('checkout.view_order') }}</a>
                 <a href="{{ route('frontend.index') }}"
-                    class="flex-1 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold py-3 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all text-sm">{{ __('checkout.shop_again') }}</a>
+                    class="flex-1 bg-blue-600 text-white font-semibold py-3 rounded-xl hover:bg-blue-700 transition-all text-sm">{{ __('checkout.shop_again') }}</a>
             </div>
         </div>
     </div>

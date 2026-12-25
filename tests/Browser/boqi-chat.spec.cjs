@@ -32,17 +32,17 @@ test('Tanya IBOQ supports quick replies, product cards, new chat, and WhatsApp h
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 
     const launcher = page.getByTestId('boqi-launcher');
-    await expect(launcher).toContainText('Tanya IBOQ');
-    await expect(launcher.locator('img')).toHaveAttribute('src', /boqi-mascot\.webp/);
+    await expect(launcher).toContainText('Bantuan');
+    await expect(launcher.locator('img')).toHaveAttribute('src', /iboq-mascot\.webp/);
     await launcher.click();
 
     await expect(page.getByRole('heading', { name: 'IBOQ' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Cari Produk' })).toBeVisible();
-    const handoff = page.getByRole('link', { name: 'Hubungi CS' });
+    await expect(page.getByRole('button', { name: 'Cari Produk', exact: true })).toBeVisible();
+    const handoff = page.getByRole('link', { name: 'Chat dengan CS di WhatsApp' });
     await expect(handoff).toHaveAttribute('href', /wa\.me/);
     await expect(handoff).toHaveAttribute('href', /text=/);
 
-    await page.getByRole('button', { name: 'Cari Produk' }).click();
+    await page.getByRole('button', { name: 'Cari Produk', exact: true }).click();
     await expect.poll(() => requests.length).toBe(1);
     expect(requests[0].message).toContain('merek, ukuran, spesifikasi, atau harga');
 
@@ -68,7 +68,7 @@ test('mobile app opens IBOQ from its single home launcher and keeps the same act
     await launcher.click();
     await expect(page.getByRole('heading', { name: 'IBOQ' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Cari Produk' }).click();
+    await page.getByRole('button', { name: 'Cari Produk', exact: true }).click();
     await expect(page.getByTestId('boqi-product-card-mobile')).toContainText('Equal Tee PVC Diameter 15 mm');
     await expect(page.getByRole('link', { name: 'Hubungi CS' })).toHaveAttribute('href', /Ringkasan(\+|%20)pertanyaan/);
 

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Cache;
 
 class StorefrontNavigationService
 {
-    private const CACHE_KEY = 'storefront.navigation.categories.v2';
+    private const CACHE_KEY = 'storefront.navigation.categories.v3';
 
     /**
      * @return array<int, array{key: string, name: string, imageUrl: string, url: string, columns: array<int, array{title: string, items: array<int, array{name: string, url: string}>}>}>
@@ -18,7 +18,7 @@ class StorefrontNavigationService
             return MainCategory::query()
                 ->withStorefrontProducts()
                 ->with(['categoryDetails' => fn ($query) => $query->withStorefrontProducts()->orderBy('name')])
-                ->orderBy('name')
+                ->storefrontOrder()
                 ->get()
                 ->map(function (MainCategory $parent): array {
                     $image = trim((string) $parent->image);

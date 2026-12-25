@@ -6,6 +6,7 @@ use App\Models\Company;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Models\StoreLocation;
+use App\Support\ProductFamily;
 use Illuminate\Database\Seeder;
 
 class BrowserE2eSeeder extends Seeder
@@ -124,6 +125,27 @@ class BrowserE2eSeeder extends Seeder
                 'status' => 'inactive',
             ]
         );
+
+        // Barang sejenis beda ukuran, seperti barang dari ERP (satu ukuran = satu produk).
+        foreach (['1/2"' => 5000, '3/4"' => 7500, '1"' => 10000, '1-1/2"' => 15000] as $size => $price) {
+            $sized = Product::query()->updateOrCreate(
+                ['slug' => 'elbow-90-pvc-e2e-'.str($size)->slug()],
+                [
+                    'company_id' => $primaryCompany->id,
+                    'name' => 'ELBOW 90 PVC E2E '.$size,
+                    'main_category_id' => $sourceProduct->main_category_id,
+                    'category_detail_id' => $sourceProduct->category_detail_id,
+                    // Seeder berjalan tanpa event model, jadi kunci jenis diisi langsung.
+                    'family_key' => ProductFamily::key($primaryCompany->id, $sourceProduct->main_category_id, 'ELBOW 90 PVC E2E '.$size),
+                    'description' => 'Fixture ukuran.',
+                    'status' => 'active',
+                ]
+            );
+            ProductVariant::query()->updateOrCreate(
+                ['product_id' => $sized->id],
+                ['variant_id' => $sourceVariant->variant_id, 'sku' => 'E2E-ELBOW-'.$price, 'price' => $price, 'stock' => 20, 'weight_grams' => 100]
+            );
+        }
 
         $sourceLocation = StoreLocation::query()
             ->where('company_id', $primaryCompany->id)

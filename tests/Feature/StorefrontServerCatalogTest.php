@@ -53,6 +53,25 @@ class StorefrontServerCatalogTest extends TestCase
             ->assertOk()->assertJsonPath('total', 1)->assertJsonPath('data.0.name', 'Valve Uji');
     }
 
+    public function test_categories_follow_the_configured_storefront_order(): void
+    {
+        config(['mobile-spa.enabled' => true]);
+        foreach (['Bolt Nut', 'AKSESORIS', 'VALVE', 'OPEN PROJECT', 'PIPE', 'FLANGE'] as $name) {
+            $category = MainCategory::query()->create(['name' => $name, 'slug' => str($name)->slug()->toString()]);
+            $this->product("Barang {$name}", 1000, 5, $category->id);
+        }
+        $expected = ['PIPE', 'FLANGE', 'VALVE', 'Bolt Nut', 'OPEN PROJECT', 'AKSESORIS'];
+
+        $tree = $this->get(route('frontend.kategori'))->assertOk()->viewData('categoryTree');
+        $this->assertSame($expected, $tree->pluck('name')->all());
+        $home = $this->get('/')->assertOk()->viewData('homeFilterCategories');
+        $this->assertSame($expected, array_column($home, 'name'));
+        $search = $this->get(route('frontend.search', ['q' => 'barang']))->assertOk()->viewData('searchMainCategories');
+        $this->assertSame($expected, array_column($search, 'name'));
+        $this->assertSame($expected, array_column($this->getJson('/api/mobile/v1/categories')->assertOk()->json('data'), 'name'));
+        $this->assertSame($expected, array_column(app(\App\Services\StorefrontNavigationService::class)->megaCategories(), 'name'));
+    }
+
     public function test_pages_render_only_the_first_page_of_products(): void
     {
         foreach (range(1, 30) as $i) {

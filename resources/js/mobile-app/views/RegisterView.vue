@@ -28,7 +28,6 @@ const submit = async () => {
 <template>
     <section class="mobile-screen mobile-auth-screen" aria-labelledby="mobile-route-heading">
         <RouterLink :to="{ name: 'login', query: route.query.return ? { return: route.query.return } : {} }" class="mobile-back-link">← Masuk</RouterLink>
-        <span class="mobile-eyebrow">Akun customer</span>
         <h1 id="mobile-route-heading" tabindex="-1">Daftar</h1>
         <form class="mobile-auth-form" @submit.prevent="submit">
             <div v-for="field in [{ key: 'name', label: 'Nama', type: 'text', autocomplete: 'name' }, { key: 'email', label: 'Email', type: 'email', autocomplete: 'email' }]" :key="field.key" class="mobile-field">

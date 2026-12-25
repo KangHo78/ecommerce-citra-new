@@ -45,6 +45,29 @@ class ProductSearchTest extends TestCase
         $this->assertSame(['flange', 'in'], ProductSearch::terms('flange in'));
     }
 
+    public function test_everyday_indonesian_terms_find_catalog_terms_on_web_and_mobile(): void
+    {
+        $this->twoInch->update(['name' => 'XHEX BOLT SS304 M99', 'description' => '']);
+
+        foreach (['baut m99', 'BAUT XHEX', 'xhex bolt'] as $term) {
+            $this->getJson(route('frontend.search.suggestions', ['q' => $term]))->assertOk()->assertJsonPath('data.0.name', 'XHEX BOLT SS304 M99');
+            $this->getJson('/api/mobile/v1/products?q='.urlencode($term))->assertOk()->assertJsonPath('data.0.slug', $this->twoInch->slug);
+            $this->getJson(route('frontend.catalog.products', ['q' => $term, 'view' => 'search', 'sort' => 'relevance']))
+                ->assertOk()->assertJsonPath('data.0.name', 'XHEX BOLT SS304 M99');
+        }
+        $this->getJson(route('frontend.search.suggestions', ['q' => 'flens blind 2']))->assertOk()->assertJsonPath('data.0.name', $this->twoAndHalfInch->name);
+        // Padanan tidak melonggarkan kata lain: semua kata tetap wajib cocok.
+        $this->getJson(route('frontend.catalog.products', ['q' => 'baut tidakada', 'view' => 'search']))->assertOk()->assertJsonPath('total', 0);
+    }
+
+    public function test_empty_search_page_offers_categories_and_whatsapp(): void
+    {
+        $response = $this->get(route('frontend.search', ['q' => 'barangtidakada']))->assertOk()
+            ->assertSee('data-testid="search-empty-categories"', false)
+            ->assertSee('data-testid="search-empty-whatsapp"', false);
+        $this->assertStringContainsString(rawurlencode('"barangtidakada"'), $response->getContent());
+    }
+
     public function test_web_suggestions_match_words_that_are_not_adjacent(): void
     {
         $names = collect($this->getJson(route('frontend.search.suggestions', ['q' => 'Blind flange 2']))->assertOk()->json('data'))->pluck('name');

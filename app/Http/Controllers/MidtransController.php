@@ -333,7 +333,7 @@ class MidtransController extends Controller
                 }
 
                 if ($image === '') {
-                    $image = 'https://via.placeholder.com/80x80?text=No+Image';
+                    $image = asset('imgs/product-placeholder.svg');
                 }
 
                 return [

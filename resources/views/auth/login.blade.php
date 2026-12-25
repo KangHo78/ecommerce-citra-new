@@ -9,15 +9,15 @@
             (function() {
                 const html = document.documentElement;
                 const saved = localStorage.getItem('theme');
-                const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-                if (saved === 'dark' || (!saved && prefersDark)) html.classList.add('dark');
+                // Toko selalu terang; mode gelap hanya bila dipilih sendiri (pengguna admin).
+                if (saved === 'dark') html.classList.add('dark');
             })();
         </script>
         <title>{{ $appStoreName ?? config('app.name') }} - {{ __('storefront.sign_in') }}</title>
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
 
-    <body class="h-screen overflow-hidden bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100">
+    <body class="storefront h-screen overflow-hidden bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100">
         <x-locale-switcher class="fixed right-4 top-4 z-20" />
         <div class="min-h-screen grid lg:grid-cols-2">
             <section class="hidden lg:flex flex-col justify-between text-white relative overflow-hidden"

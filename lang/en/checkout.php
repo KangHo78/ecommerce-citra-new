@@ -4,6 +4,8 @@ $id = require __DIR__.'/../id/checkout.php';
 
 return array_replace_recursive($id, [
     'cart_title' => 'Cart', 'shopping_cart' => 'Shopping Cart', 'select_all' => 'Select all',
+    'items_and_shipping' => 'Items and shipping',
+    'cart_tax_note' => ':note. Shipping is calculated at checkout.',
     'shopping_summary' => 'Cart Summary', 'total_items' => 'Total Items', 'checkout' => 'Checkout',
     'checkout_actions' => 'Checkout actions', 'shopping_total' => 'Order total', 'success' => 'Success',
     'item_count' => ':count items', 'selected_item_count' => ':count items selected', 'cart_empty' => 'Your cart is empty',
@@ -18,7 +20,7 @@ return array_replace_recursive($id, [
     'redeem_deduct_notice' => 'Points will be deducted after the shipping payment is confirmed.',
     'bank_transfer' => 'Bank Transfer', 'manual_transfer' => 'Manual Transfer',
     'manual_upload_after_checkout' => 'Upload your transfer receipt after checkout',
-    'tax_invoice_request' => 'I need a tax invoice', 'tax_invoice_snapshot' => 'Taxpayer data is saved with the transaction and processed by an administrator after checkout.',
+    'tax_invoice_request' => 'I need a tax invoice', 'tax_invoice_snapshot' => 'Tax details are used for this order only and processed by our team after checkout.',
     'tax_profile' => 'Use taxpayer profile', 'manual_entry' => 'Enter manually', 'taxpayer_name' => 'Taxpayer Name',
     'taxpayer_name_placeholder' => 'Name as shown on the tax ID', 'taxpayer_number' => 'Tax ID Number',
     'taxpayer_number_placeholder' => '15/16 digits or formatted tax ID', 'taxpayer_address' => 'Taxpayer Address',

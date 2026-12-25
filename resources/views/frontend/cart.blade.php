@@ -77,8 +77,11 @@
                         <span class="font-semibold text-slate-700">{{ __('checkout.total') }}</span>
                         <span id="grandTotal" class="font-extrabold text-blue-600">Rp 0</span>
                     </div>
+                    @if (($cartTaxNote = \App\Support\TaxNote::forCatalog()) !== '')
+                        <p class="mt-2 text-xs text-slate-600">{{ __('checkout.cart_tax_note', ['note' => $cartTaxNote]) }}</p>
+                    @endif
                     <a href="{{ route('frontend.checkout') }}" id="checkoutBtn" data-cart-checkout
-                        class="mt-5 w-full inline-flex items-center justify-center gap-2 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-bold py-3 rounded-xl hover:from-blue-600 hover:to-indigo-700 transition-all shadow-lg shadow-blue-200">
+                        class="ec-btn ec-btn-primary ec-btn-lg mt-4 w-full">
                         {{ __('checkout.checkout') }}
                     </a>
                 </div>
@@ -91,7 +94,7 @@
             <strong data-cart-total class="mt-0.5 block truncate text-base font-extrabold text-[#0a3268]">Rp 0</strong>
         </div>
         <a href="{{ route('frontend.checkout') }}" id="mobileCheckoutBtn" data-cart-checkout
-            class="flex min-h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-700 px-4 text-sm font-bold text-white shadow-lg shadow-blue-200">
+            class="ec-btn ec-btn-primary min-h-12">
             {{ __('checkout.checkout') }}
         </a>
     </div>
@@ -383,6 +386,7 @@
             const variant = document.createElement('p');
             variant.className = 'text-xs text-slate-500 mb-2';
             variant.textContent = item.variant || '-';
+            variant.hidden = /^(varian: standar|-)$/i.test(variant.textContent);
 
             const meta = document.createElement('div');
             meta.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2';

@@ -53,12 +53,25 @@
         .product-summary { min-width: 0; }
         .product-buy-panel { border: 1px solid #d7dee8; border-radius: .5rem; background: #fff; padding: 1rem; box-shadow: 0 4px 14px rgb(15 45 86 / .05); }
         .product-main-price { color: #0b2b5b; font-size: 1.65rem; font-weight: 800; letter-spacing: -.035em; }
-        .product-buy-primary { background: #1256a0; }
-        .product-buy-primary:hover { background: #0b4380; }
+        .product-buy-primary { background: #174d91; }
+        .product-buy-primary:hover { background: #0a3268; }
         .product-seller-panel { margin-top: .75rem; border: 1px solid #d7dee8; border-radius: .5rem; background: #fff; padding: 1rem; }
-        .product-seller-mark { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; place-items: center; overflow: hidden; border: 1px solid #dbe3ed; border-radius: .5rem; background: #f7f9fc; color: #0b4380; font-weight: 800; }
+        .product-seller-mark { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 2.75rem; place-items: center; overflow: hidden; border: 1px solid #dbe3ed; border-radius: .5rem; background: #f7f9fc; color: #0a3268; font-weight: 800; }
         .product-seller-mark img { width: 100%; height: 100%; object-fit: contain; }
-        .product-rfq { margin-top: .75rem; border: 1px solid #cad7e8; border-left: 3px solid #1256a0; border-radius: .5rem; background: #f7faff; padding: 1rem; }
+        .product-rfq { margin-top: .75rem; border: 1px solid #cad7e8; border-left: 3px solid #174d91; border-radius: .5rem; background: #f7faff; padding: 1rem; }
+        .product-sizes { margin-bottom: 1.25rem; }
+        .product-sizes-scroll { position: relative; max-height: 21rem; margin-top: .6rem; overflow: auto; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; overscroll-behavior: contain; }
+        .product-sizes table { width: 100%; border-collapse: collapse; font-size: .875rem; }
+        .product-sizes thead th { position: sticky; top: 0; z-index: 1; padding: .55rem .85rem; background: #eef2f7; color: #334155; font-size: .75rem; font-weight: 700; text-align: left; }
+        .product-sizes thead th.text-right { text-align: right; }
+        .product-sizes tbody tr + tr { border-top: 1px solid #e5e7eb; }
+        .product-sizes tbody th, .product-sizes tbody td { padding: .4rem .85rem; color: #172033; font-variant-numeric: tabular-nums; }
+        .product-sizes tbody th { font-weight: 700; text-align: left; }
+        .product-sizes tbody th a { display: inline-block; padding-block: .3rem; color: var(--ec-primary-700); text-decoration: underline; text-underline-offset: 3px; }
+        .product-sizes tbody th small { display: block; color: #64748b; font-size: .7rem; font-weight: 400; }
+        .product-sizes tr[aria-current] { background: #e8f0fb; }
+        .product-sizes input { width: 4.75rem; min-height: 2.5rem; border: 1px solid #94a3b8; border-radius: .375rem; background: #fff; padding: .25rem .5rem; text-align: right; }
+        .product-sizes-action { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem 1rem; margin-top: .75rem; color: #334155; font-size: .8125rem; }
         .product-spec-table { border-top: 1px solid #e5e7eb; }
         .product-spec-row { display: grid; grid-template-columns: minmax(7.5rem, 32%) minmax(0, 1fr); border-bottom: 1px solid #edf0f4; }
         .product-spec-row:nth-child(even) { background: #fafbfc; }
@@ -67,7 +80,7 @@
         .product-spec-row dd { color: #172033; font-weight: 600; overflow-wrap: anywhere; }
         .product-section-tabs { position: sticky; top: 8.5rem; z-index: 20; background: rgb(255 255 255 / .97); backdrop-filter: blur(8px); }
         .product-section-tabs a { display: inline-flex; min-height: 2.9rem; align-items: center; border-bottom: 2px solid transparent; color: #64748b; font-size: .8125rem; font-weight: 650; white-space: nowrap; }
-        .product-section-tabs a:hover, .product-section-tabs a:focus { border-color: #1256a0; color: #0b4380; }
+        .product-section-tabs a:hover, .product-section-tabs a:focus { border-color: #174d91; color: #0a3268; }
         .product-copy { max-width: 52rem; color: #475569; font-size: .875rem; line-height: 1.8; }
         .store-product-media img { object-fit: contain; padding: .5rem; }
 
@@ -80,6 +93,7 @@
         @media (min-width: 1200px) {
             .product-detail-layout { grid-template-columns: minmax(0, 35fr) minmax(0, 40fr) minmax(16.5rem, 25fr); align-items: start; gap: 1.25rem; }
             .product-gallery { display: grid; grid-template-columns: 3.75rem minmax(0, 1fr); grid-template-areas: 'thumbs image'; align-items: start; }
+            .product-gallery.is-single { display: flex; }
             .product-main-media { grid-area: image; height: clamp(22rem, 36vw, 31rem); aspect-ratio: auto; }
             .product-thumbnails { grid-area: thumbs; max-height: clamp(22rem, 36vw, 31rem); flex-direction: column; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
             .product-thumbnails .thumb-btn { width: 3.75rem; height: 3.75rem; }
@@ -107,7 +121,7 @@
         }
 
         .ts-wrapper.single.focus .ts-control {
-            border-color: #3b82f6;
+            border-color: #1d5db8;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
         }
 
@@ -151,7 +165,7 @@
         .ts-wrapper .ts-dropdown .option:hover,
         .ts-wrapper .ts-dropdown .option.active {
             background: #eff6ff;
-            color: #1d4ed8;
+            color: #0d3b78;
         }
 
         .ts-wrapper .ts-dropdown .option[data-disabled] {
@@ -172,7 +186,7 @@
         }
 
         .ts-wrapper .ts-dropdown input.ts-input-search:focus {
-            border-color: #3b82f6;
+            border-color: #1d5db8;
         }
 
         .ts-no-results {
@@ -184,7 +198,7 @@
 
         .color-swatch.active {
             ring: 2px;
-            outline: 2px solid #2563eb;
+            outline: 2px solid #174d91;
             outline-offset: 2px;
         }
 
@@ -205,8 +219,8 @@
         }
 
         .tab-btn.active {
-            border-bottom: 2px solid #2563eb;
-            color: #1d4ed8;
+            border-bottom: 2px solid #174d91;
+            color: #0d3b78;
         }
 
         .review-bar {
@@ -260,7 +274,7 @@
             left: 0;
             width: 0;
             height: 2px;
-            background: #2563eb;
+            background: #174d91;
             transition: width 0.3s;
         }
 
@@ -422,7 +436,7 @@
         <div class="product-detail-layout">
 
             <!-- LEFT: Gallery -->
-            <div class="product-gallery">
+            <div class="product-gallery {{ count($productData['images'] ?? []) > 1 ? '' : 'is-single' }}">
                 <!-- Main Image -->
                 <div class="product-main-media relative overflow-hidden">
                     <img id="mainImg" src="{{ $productData['image'] }}" alt="{{ $productData['name'] }}"
@@ -451,7 +465,7 @@
                     @endif
                 </div>
                 <!-- Thumbnails -->
-                <div class="product-thumbnails flex gap-2 overflow-x-auto pb-1">
+                <div class="product-thumbnails {{ count($productData['images'] ?? []) > 1 ? 'flex' : 'hidden' }} gap-2 overflow-x-auto pb-1">
                     @foreach ($productData['images'] ?? [$productData['image']] as $idx => $thumb)
                         <button onclick="setImg({{ $idx }})"
                             class="thumb-btn flex-shrink-0 w-16 h-16 rounded-md overflow-hidden border bg-[#f7f8fa] transition-all {{ $idx === 0 ? 'thumb-active border-blue-700' : 'border-slate-200 hover:border-slate-400' }}">
@@ -459,7 +473,7 @@
                         </button>
                     @endforeach
                 </div>
-                <p class="text-center text-[11px] text-slate-400 lg:col-start-2">{{ __('storefront.product_detail.enlarge_image') }}</p>
+                <p class="text-center text-xs text-slate-500 lg:col-start-2">{{ $productData['isIllustration'] ? __('storefront.illustration_photo_hint') : __('storefront.product_detail.enlarge_image') }}</p>
             </div>
 
             <!-- RIGHT: Product Info -->
@@ -490,6 +504,7 @@
                 @endif
 
                 <!-- Rating & Sales -->
+                @if ((int) $productData['reviews'] > 0 || (int) $productData['sold'] > 0 || !empty($productData['isRedeemProduct']))
                 <div class="flex items-center gap-2 sm:gap-4 mb-4 flex-wrap">
                     @if ((int) $productData['reviews'] > 0)
                     <div class="flex items-center gap-1">
@@ -512,11 +527,10 @@
                         <span class="font-bold text-slate-800 text-xs sm:text-sm">{{ number_format($productData['rating'], 1) }}</span>
                         <span class="text-slate-500 text-xs">({{ __('storefront.product_detail.reviews_count', ['count' => number_format($productData['reviews'])]) }})</span>
                     </div>
-                    @else
-                        <span class="text-xs text-slate-500">{{ __('storefront.product_detail.no_reviews') }}</span>
                     @endif
-                    <span class="text-slate-300 hidden sm:inline">|</span>
-                    <span class="text-slate-600 text-xs">{{ __('storefront.product_detail.sold_count', ['count' => number_format($productData['sold'])]) }}</span>
+                    @if ((int) $productData['sold'] > 0)
+                        <span class="text-slate-600 text-xs">{{ __('storefront.product_detail.sold_count', ['count' => number_format($productData['sold'])]) }}</span>
+                    @endif
                     @if (!empty($productData['isRedeemProduct']))
                         <span class="text-slate-300 hidden sm:inline">|</span>
                         <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
@@ -524,6 +538,7 @@
                         </span>
                     @endif
                 </div>
+                @endif
 
                 <div class="border-y border-slate-200 py-4 mb-5">
                     <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
@@ -533,11 +548,18 @@
                             <span class="rounded bg-red-50 px-2 py-1 text-xs font-bold text-red-600">-{{ max(0, $savingPercent) }}%</span>
                         @endif
                     </div>
+                    @if (!empty($productData['tax']))
+                        <p class="mt-1 text-xs text-slate-600" data-testid="product-tax-note">{{ $productData['tax']['label'] }} <span aria-hidden="true">|</span> <span id="productPriceWithTax">{{ __('storefront.price_with_tax', ['price' => 'Rp '.number_format((int) round($displayPrice * (1 + $productData['tax']['rate'] / 100)), 0, ',', '.')]) }}</span></p>
+                    @endif
                     <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
                         <span>SKU: <strong id="productSku" class="font-semibold text-slate-700">{{ $productData['sku'] ?: '-' }}</strong></span>
                         <span>{{ __('storefront.product_detail.unit_label') }}: <strong class="font-semibold text-slate-700">pcs</strong></span>
                     </div>
                 </div>
+
+                @if (!empty($productData['sizes']))
+                    @include('partials.product-sizes', ['sizes' => $productData['sizes']])
+                @endif
 
                 <div class="product-variant-grid hidden md:grid">
                 @foreach ($otherGroups as $group)
@@ -614,6 +636,17 @@
                         <span class="text-xs text-slate-500">{{ __('storefront.product_detail.subtotal') }}</span>
                         <strong id="productSubtotal" class="text-lg font-extrabold tracking-tight text-slate-950">Rp {{ number_format($displayPrice, 0, ',', '.') }}</strong>
                     </div>
+                    @if (!empty($productData['tax']))
+                        <p class="mt-1 text-right text-[11px] text-slate-500">{{ $productData['tax']['label'] }}</p>
+                    @endif
+
+                    @unless (\App\Support\StockTracking::enabled())
+                        <p class="mt-3 border-t border-slate-200 pt-3 text-xs leading-5 text-slate-600" data-testid="product-availability">{{ __('storefront.availability_note') }}
+                            @if (!empty($appStoreSettings['social_whatsapp']))
+                                <a href="{{ \App\Support\WhatsappLink::withText($appStoreSettings['social_whatsapp'], __('storefront.availability_message', ['product' => $productData['name'], 'sku' => $productData['sku'] ?: '-'])) }}" target="_blank" rel="noopener noreferrer" class="font-semibold text-blue-800 underline underline-offset-2">{{ __('storefront.availability_ask') }}</a>
+                            @endif
+                        </p>
+                    @endunless
 
                     <div class="mt-4 hidden flex-col gap-2 md:flex">
                         <button id="buyNowBtn" type="button" onclick="buyNow()"
@@ -674,11 +707,12 @@
         </div>
 
         <!-- Product information navigation -->
+        @php $showVariantList = $otherGroups->isNotEmpty() || count($productData['variantOptions'] ?? []) > 1; @endphp
         <div class="mt-10" id="detail-produk">
             <nav class="product-section-tabs -mx-4 mb-8 flex gap-6 overflow-x-auto border-y border-slate-200 px-4 sm:mx-0 sm:px-0" aria-label="{{ __('storefront.product_detail.product_information') }}">
                 <a href="#detail-produk">{{ __('storefront.product_detail.title') }}</a>
                 <a href="#spesifikasi">{{ __('storefront.product_detail.specifications') }}</a>
-                <a href="#daftar-varian">{{ __('storefront.product_detail.variants') }}</a>
+                @if ($showVariantList)<a href="#daftar-varian">{{ __('storefront.product_detail.variants') }}</a>@endif
                 <a href="#ulasan">{{ __('storefront.product_detail.reviews') }}</a>
                 <a href="#diskusi">{{ __('storefront.product_detail.discussion') }}</a>
             </nav>
@@ -698,9 +732,15 @@
                         @foreach ($otherGroups as $group)
                             <div class="product-spec-row"><dt>{{ $group['label'] }}</dt><dd data-variant-spec="{{ $group['key'] }}">{{ $defaultOther[$group['key']] ?? '-' }}</dd></div>
                         @endforeach
+                        @foreach ($productData['nameSpecs'] as $spec)
+                            <div class="product-spec-row"><dt>{{ __('storefront.name_specs.'.$spec['key']) }}</dt><dd>{{ $spec['value'] }}</dd></div>
+                        @endforeach
                         <div class="product-spec-row"><dt>SKU</dt><dd id="productSpecSku">{{ $productData['sku'] ?: '-' }}</dd></div>
                         <div data-stock-info class="product-spec-row"><dt>{{ __('storefront.product_detail.stock') }}</dt><dd id="productSpecStock">{{ number_format((int) $productData['stock']) }} pcs</dd></div>
                     </dl>
+                    @if ($productData['nameSpecs'] !== [])
+                        <p class="mt-3 text-xs text-slate-600">{{ __('storefront.name_specs.source') }}</p>
+                    @endif
                     @if (!empty($productData['specificationImage']))
                         <figure class="flex min-h-64 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-4">
                             <img src="{{ $productData['specificationImage'] }}"
@@ -719,6 +759,7 @@
                 </div>
             </section>
 
+            @if ($showVariantList)
             <section id="daftar-varian" class="scroll-mt-40 border-b border-slate-200 py-9">
                 <div class="mb-4">
                     <p class="text-[11px] font-bold uppercase tracking-[.14em] text-blue-800">{{ __('storefront.product_detail.sku_catalog') }}</p>
@@ -752,8 +793,11 @@
                 </div>
             </section>
 
+            @endif
+
             <section id="ulasan" class="scroll-mt-40 border-b border-slate-200 py-9">
                 <h2 class="mb-6 text-lg font-extrabold text-slate-950">{{ __('storefront.product_detail.product_reviews') }}</h2>
+                @if ((int) $productData['reviews'] > 0)
                 <div class="grid md:grid-cols-3 gap-6 mb-8">
                     <div class="text-center">
                         <div class="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-800 mb-1">{{ number_format($productData['rating'], 1) }}</div>
@@ -772,6 +816,7 @@
                         @endforeach
                     </div>
                 </div>
+                @endif
                 <div class="space-y-5">
                     <div class="border-b border-slate-100 pb-5" id="reviews-container">
                     </div>
@@ -796,15 +841,7 @@
                 </div>
                 <div class="flex snap-x gap-3 overflow-x-auto pb-3 sm:grid sm:grid-cols-3 sm:overflow-visible md:grid-cols-5">
                     @foreach ($sameStoreProductsJson as $sp)
-                        <article class="store-product-card group min-w-[168px] snap-start sm:min-w-0">
-                            <div class="store-product-media"><a href="{{ $sp['url'] }}" class="block h-full"><img src="{{ $sp['image'] }}" alt="{{ $sp['name'] }}" loading="lazy"></a></div>
-                            <div class="store-product-body">
-                                <a href="{{ $sp['url'] }}" class="store-product-name line-clamp-2 hover:text-blue-700">{{ $sp['name'] }}</a>
-                                <p class="store-product-variant truncate">{{ $sp['variant'] ?: __('storefront.industrial_product') }}</p>
-                                <p class="store-product-price">Rp {{ number_format($sp['price'], 0, ',', '.') }}</p>
-                                <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>{{ $sp['storeName'] ?: __('storefront.industrial_partner') }}</span></p>
-                            </div>
-                        </article>
+                        <x-storefront-product-card :product="$sp" class="min-w-[168px] snap-start sm:min-w-0" />
                     @endforeach
                 </div>
             </section>
@@ -820,23 +857,7 @@
                 </div>
                 <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                     @foreach ($recentlyViewedProductsJson as $rv)
-                        <article class="store-product-card group">
-                            <div class="store-product-media">
-                                <a href="{{ $rv['url'] }}" class="block h-full" aria-label="{{ __('storefront.product_detail.view_product', ['product' => $rv['name']]) }}">
-                                    <img src="{{ $rv['image'] }}" alt="{{ $rv['name'] }}" loading="lazy" />
-                                </a>
-                            </div>
-                            <div class="store-product-body">
-                                <a href="{{ $rv['url'] }}" class="store-product-name line-clamp-2 hover:text-blue-700">{{ $rv['name'] }}</a>
-                                <p class="store-product-variant truncate">{{ $rv['variant'] ?: __('storefront.industrial_product') }}</p>
-                                <p class="store-product-price">Rp {{ number_format($rv['price'], 0, ',', '.') }}</p>
-                                <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>{{ $rv['storeName'] ?: __('storefront.industrial_partner') }}</span></p>
-                                <div class="store-product-meta">
-                                    <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>{{ number_format((float) $rv['rating'], 1) }} <span class="font-normal text-slate-400">({{ number_format((int) $rv['reviews']) }})</span></span>
-                                    <span>{{ __('storefront.product_detail.sold_count', ['count' => number_format((int) $rv['sold'])]) }}</span>
-                                </div>
-                            </div>
-                        </article>
+                        <x-storefront-product-card :product="$rv" />
                     @endforeach
                 </div>
             </div>
@@ -856,27 +877,7 @@
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
                 @forelse ($relatedProductsJson as $rp)
-                    <article class="store-product-card group">
-                        <div class="store-product-media">
-                            <a href="{{ url('/detail-produk/' . $rp['slug']) }}" class="block h-full" aria-label="{{ __('storefront.product_detail.view_product', ['product' => $rp['name']]) }}">
-                                <img src="{{ $rp['image'] }}" alt="{{ $rp['name'] }}" loading="lazy" />
-                            </a>
-                            @if ($rp['isFlashSale'] && $rp['originalPrice'] > $rp['price'])
-                                @php $disc = round((1 - $rp['price'] / $rp['originalPrice']) * 100); @endphp
-                                <span class="absolute left-2.5 top-2.5 rounded-md bg-rose-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">-{{ $disc }}%</span>
-                            @endif
-                        </div>
-                        <div class="store-product-body">
-                            <a href="{{ url('/detail-produk/' . $rp['slug']) }}" class="store-product-name line-clamp-2 hover:text-blue-700">{{ $rp['name'] }}</a>
-                            <p class="store-product-variant truncate">{{ $rp['variant'] ?: __('storefront.industrial_product') }}</p>
-                            <p class="store-product-price">Rp {{ number_format($rp['price'], 0, ',', '.') }}</p>
-                            <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>{{ $rp['storeName'] ?: __('storefront.industrial_partner') }}</span></p>
-                            <div class="store-product-meta">
-                                <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>{{ number_format((float) $rp['rating'], 1) }} <span class="font-normal text-slate-400">({{ number_format((int) $rp['reviews']) }})</span></span>
-                                <span>{{ __('storefront.product_detail.sold_count', ['count' => number_format((int) $rp['sold'])]) }}</span>
-                            </div>
-                        </div>
-                    </article>
+                    <x-storefront-product-card :product="$rp" />
                 @empty
                     <div class="col-span-full text-center py-10 text-slate-400 text-sm">{{ __('storefront.product_detail.no_recommendations') }}</div>
                 @endforelse
@@ -1032,7 +1033,9 @@
         const loginUrl = @json(route('login'));
         const cartStoreUrl = @json(route('frontend.cart.store'));
         const wishlistToggleUrl = @json(route('frontend.wishlist.toggle'));
-        const sellerSupportUrl = @json($appStoreSettings['social_whatsapp'] ?? '');
+        @php $supportProduct = ['product' => $productData['name'], 'sku' => $productData['sku'] ?: '-']; @endphp
+        const sellerSupportUrl = {{ Illuminate\Support\Js::from(\App\Support\WhatsappLink::withText($appStoreSettings['social_whatsapp'] ?? '', __('storefront.product_chat_message', $supportProduct))) }};
+        const quoteSupportUrl = {{ Illuminate\Support\Js::from(\App\Support\WhatsappLink::withText($appStoreSettings['social_whatsapp'] ?? '', __('storefront.product_quote_message', $supportProduct))) }};
         const csrfToken = @json(csrf_token());
         const productDetailI18n = {
             addToCart: @json(__('storefront.product_detail.add_to_cart')),
@@ -1051,11 +1054,15 @@
             serverUnreachable: @json(__('storefront.product_detail.server_unreachable')),
             cartAddFailed: @json(__('storefront.product_detail.cart_add_failed')),
             cartAdded: @json(__('storefront.product_detail.cart_added', ['product' => '__PRODUCT__', 'count' => '__COUNT__'])),
+            sizesSummary: {{ Illuminate\Support\Js::from(__('storefront.sizes.summary', ['sizes' => '__SIZES__', 'pieces' => '__PIECES__', 'total' => '__TOTAL__'])) }},
+            sizesAdded: @json(__('storefront.sizes.added', ['sizes' => '__SIZES__'])),
+            sizesPartial: @json(__('storefront.sizes.partial', ['message' => '__MESSAGE__'])),
+            priceWithTax: @json(__('storefront.price_with_tax', ['price' => '__PRICE__'])),
             wishlistFailed: @json(__('storefront.wishlist_failed')),
             wishlistAdded: @json(__('storefront.product_detail.wishlist_added')),
             wishlistRemoved: @json(__('storefront.product_detail.wishlist_removed')),
             reviewPhoto: @json(__('storefront.product_detail.review_photo')),
-            noProductReviews: @json(__('storefront.product_detail.no_product_reviews')),
+            noProductReviews: @json(__('storefront.no_reviews_yet')),
             shareText: @json(__('storefront.product_detail.share_text', ['store' => $appStoreName ?? config('app.name')])),
             linkCopied: @json(__('storefront.product_detail.link_copied')),
             linkCopyFailed: @json(__('storefront.product_detail.link_copy_failed')),
@@ -1538,6 +1545,78 @@
             return 'Rp ' + Number(value || 0).toLocaleString('id-ID');
         }
 
+        // Beberapa ukuran sekaligus: items = [{ variantId, quantity }]
+        async function addSizesToCart(items) {
+            let added = 0;
+            let failure = '';
+            for (const item of items) {
+                try {
+                    const res = await fetch(cartStoreUrl, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken, 'X-Requested-With': 'XMLHttpRequest' },
+                        body: JSON.stringify({ product_variant_id: item.variantId, quantity: item.quantity }),
+                    });
+                    if (res.ok) {
+                        added += 1;
+                        const input = document.querySelector(`[data-size-qty="${item.variantId}"]`);
+                        if (input) input.value = '';
+                    } else {
+                        failure = (await res.json().catch(() => ({}))).message || productDetailI18n.cartAddFailed;
+                    }
+                } catch (_) {
+                    failure = productDetailI18n.serverUnreachable;
+                }
+            }
+            if (added) window.dispatchEvent(new Event('cart:updated'));
+            showToast(failure
+                ? translateProductDetail(productDetailI18n.sizesPartial, { message: failure })
+                : translateProductDetail(productDetailI18n.sizesAdded, { sizes: added }));
+        }
+
+        function initProductSizes() {
+            const inputs = [...document.querySelectorAll('[data-size-qty]')];
+            const button = document.getElementById('productSizesSubmit');
+            const summary = document.getElementById('productSizesSummary');
+            if (!inputs.length || !button || !summary) return;
+            const hint = summary.textContent;
+            const selected = () => inputs
+                .map((input) => ({ variantId: Number(input.dataset.sizeQty), quantity: Math.min(Number(input.max) || Infinity, Math.max(0, Math.floor(Number(input.value) || 0))), price: Number(input.dataset.sizePrice) }))
+                .filter((item) => item.quantity > 0);
+            const refresh = () => {
+                const items = selected();
+                button.disabled = items.length === 0;
+                summary.textContent = items.length ? translateProductDetail(productDetailI18n.sizesSummary, {
+                    sizes: items.length,
+                    pieces: items.reduce((sum, item) => sum + item.quantity, 0).toLocaleString('id-ID'),
+                    total: items.reduce((sum, item) => sum + item.quantity * item.price, 0).toLocaleString('id-ID'),
+                }) : hint;
+            };
+            inputs.forEach((input) => {
+                input.addEventListener('input', refresh);
+                input.addEventListener('blur', () => {
+                    const quantity = selected().find((item) => item.variantId === Number(input.dataset.sizeQty))?.quantity;
+                    input.value = quantity ? String(quantity) : '';
+                    refresh();
+                });
+            });
+            button.addEventListener('click', async () => {
+                const items = selected();
+                if (!items.length) return;
+                if (!isAuthenticated) {
+                    savePendingAuthAction({ type: 'add_sizes', items });
+                    window.location.href = getLoginRedirectUrl();
+                    return;
+                }
+                button.disabled = true;
+                await addSizesToCart(items);
+                refresh();
+            });
+            const row = document.querySelector('.product-sizes tr[aria-current]');
+            const scroller = document.querySelector('.product-sizes-scroll');
+            if (row && scroller) scroller.scrollTop = Math.max(0, row.offsetTop - scroller.clientHeight / 2);
+            refresh();
+        }
+
         function getLoginRedirectUrl() {
             return `${loginUrl}?redirect=${encodeURIComponent(window.location.href)}`;
         }
@@ -1591,6 +1670,14 @@
                 return;
             }
 
+            if (pending.type === 'add_sizes') {
+                const items = (Array.isArray(pending.items) ? pending.items : [])
+                    .map((item) => ({ variantId: Number(item.variantId || 0), quantity: Math.max(1, Number(item.quantity || 1)) }))
+                    .filter((item) => item.variantId > 0);
+                if (items.length) await addSizesToCart(items);
+                return;
+            }
+
             if (pending.type === 'buy_now') {
                 const form = document.getElementById('buyNowForm');
                 const variantInput = document.getElementById('buyNowVariantId');
@@ -1640,6 +1727,10 @@
             if (mainPriceEl) mainPriceEl.textContent = formatRupiah(displayPrice);
             const mobileStickyPrice = document.getElementById('mobileStickyPrice');
             if (mobileStickyPrice) mobileStickyPrice.textContent = formatRupiah(displayPrice);
+            const priceWithTax = document.getElementById('productPriceWithTax');
+            if (priceWithTax && productData.tax) {
+                priceWithTax.textContent = translateProductDetail(productDetailI18n.priceWithTax, { price: formatRupiah(Math.round(displayPrice * (1 + productData.tax.rate / 100))) });
+            }
 
             const mainOrigPriceEl = document.getElementById('productMainOrigPrice');
             if (mainOrigPriceEl) mainOrigPriceEl.textContent = formatRupiah(selectedVariant.price || 0);
@@ -1663,7 +1754,7 @@
             document.querySelectorAll('[data-variant-row]').forEach((row) => {
                 const active = Number(row.dataset.variantRow) === activeVariantId;
                 row.classList.toggle('bg-blue-50', active);
-                row.classList.toggle('shadow-[inset_3px_0_0_#1256a0]', active);
+                row.classList.toggle('shadow-[inset_3px_0_0_#174d91]', active);
             });
 
             const stockEl = document.getElementById('productStock');
@@ -2050,7 +2141,8 @@
         applySelectedVariantData();
         updateStockUI();
         syncWishIcon();
-        resumePendingAuthActionIfAny();
+        initProductSizes();
+            resumePendingAuthActionIfAny();
         document.addEventListener('keydown', (event) => {
             if (event.key === 'Escape') closeProductImageModal();
         });
@@ -2332,7 +2424,7 @@
                 return;
             }
             if (sellerSupportUrl) {
-                window.open(sellerSupportUrl, '_blank', 'noopener,noreferrer');
+                window.open(quoteSupportUrl, '_blank', 'noopener,noreferrer');
                 return;
             }
             showToast(productDetailI18n.quoteUnavailable);

@@ -9,7 +9,7 @@
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     </head>
 
-    <body class="h-screen overflow-hidden bg-slate-50 text-slate-800">
+    <body class="storefront h-screen overflow-hidden bg-slate-50 text-slate-800">
         <x-locale-switcher class="fixed right-4 top-4 z-20" />
         <div class="h-full flex items-center justify-center p-6">
             <div class="w-full max-w-md bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">

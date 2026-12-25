@@ -161,79 +161,6 @@
             border-radius: 9999px;
         }
 
-        .badge-new {
-            background: linear-gradient(135deg, var(--ec-primary-600), var(--ec-primary-800));
-        }
-
-        .badge-promo {
-            background: linear-gradient(135deg, var(--ec-secondary-500), var(--ec-secondary-700));
-        }
-
-        .store-product-card {
-            display: flex;
-            min-width: 0;
-            height: 100%;
-            flex-direction: column;
-            overflow: hidden;
-            border: 1px solid #dbe3ed;
-            border-radius: 8px;
-            background: #fff;
-            box-shadow: 0 1px 2px rgb(15 23 42 / .025);
-            transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
-        }
-
-        .store-product-card:hover {
-            transform: translateY(-2px);
-            border-color: #b9c9de;
-            box-shadow: 0 12px 24px rgb(15 45 86 / .09);
-        }
-
-        .store-product-media {
-            position: relative;
-            display: block;
-            aspect-ratio: 1.18 / 1;
-            overflow: hidden;
-            background: linear-gradient(145deg, #fff 55%, #f8fafc);
-        }
-
-        .store-product-media img {
-            display: block;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform .3s ease;
-        }
-
-        .store-product-card:hover .store-product-media img { transform: scale(1.04); }
-
-        .store-wishlist-button {
-            position: absolute;
-            z-index: 2;
-            top: .65rem;
-            right: .65rem;
-            display: grid;
-            width: 2.75rem;
-            height: 2.75rem;
-            place-items: center;
-            border-radius: 999px;
-            background: rgb(255 255 255 / .9);
-            color: #315783;
-            transition: color .2s ease, background-color .2s ease, transform .2s ease;
-        }
-
-        .store-wishlist-button:hover { transform: scale(1.08); background: #eff6ff; color: #e11d48; }
-
-        .store-product-body { display: flex; flex: 1; flex-direction: column; padding: .75rem .85rem .85rem; }
-        .store-product-name { color: #082557; font-size: .8125rem; font-weight: 700; line-height: 1.35; }
-        .store-product-variant { margin-top: .18rem; min-height: 1rem; color: #607594; font-size: .7rem; line-height: 1.35; }
-        .store-product-price { margin-top: .45rem; color: #082557; font-size: 1rem; font-weight: 700; line-height: 1.2; }
-        .store-product-seller { display: flex; min-width: 0; align-items: center; gap: .45rem; margin-top: .7rem; color: #3d587f; font-size: .67rem; }
-        .store-product-seller svg { width: .85rem; height: .85rem; flex: 0 0 .85rem; color: #0f4d96; }
-        .store-product-seller span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .store-product-meta { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin-top: auto; padding-top: .75rem; color: #526a8c; font-size: .65rem; }
-        .store-product-rating { display: inline-flex; align-items: center; gap: .25rem; color: #0d2d5d; font-weight: 600; }
-        .store-product-rating svg { width: .75rem; height: .75rem; flex: 0 0 .75rem; color: #f59e0b; }
-
         .flash-sale-panel {
             border-block: 1px solid #e4eaf2;
             background: linear-gradient(110deg, #fff 0%, #f7fbff 56%, #fff 100%);
@@ -257,9 +184,6 @@
         #productGrid[data-view="list"] .store-product-media { height: 100%; min-height: 12rem; aspect-ratio: auto; }
 
         @media (max-width: 639px) {
-            .store-product-media { aspect-ratio: 1 / 1; }
-            .store-product-body { padding: .65rem; }
-            .store-product-seller { margin-top: .55rem; }
             .flash-timer-unit { min-width: 3.35rem; padding: .45rem; }
             #productGrid[data-view="list"] .store-product-card { grid-template-columns: 8rem minmax(0, 1fr); }
             #productGrid[data-view="list"] .store-product-media { min-height: 9rem; }
@@ -342,8 +266,8 @@
         }
 
         /* Section Material: chip aktif = material yang sedang menyaring daftar produk. */
-        .home-material-chip:hover { border-color: #60a5fa; color: #1d4ed8; }
-        .home-material-chip[aria-pressed="true"] { border-color: #2563eb; background-color: #2563eb; color: #fff; }
+        .home-material-chip:hover { border-color: #60a5fa; color: #0d3b78; }
+        .home-material-chip[aria-pressed="true"] { border-color: #174d91; background-color: #174d91; color: #fff; }
     </style>
 @endsection
 @section('content')
@@ -465,6 +389,31 @@
             return $whatsappUrl.$whatsappSeparator.http_build_query(['text' => $message], '', '&', PHP_QUERY_RFC3986);
         };
     @endphp
+
+    @if (!empty($homeMainCategories))
+        <!-- KATEGORI -->
+        <section class="mx-auto max-w-7xl px-4 pt-6 sm:px-6" aria-labelledby="homeCategoriesTitle" data-testid="home-categories">
+            <div class="mb-4 flex items-end justify-between gap-4">
+                <h2 id="homeCategoriesTitle" class="text-xl font-bold text-slate-800 sm:text-2xl">{{ __('storefront.shop_by_category') }}</h2>
+                <a href="{{ route('frontend.kategori') }}" class="shrink-0 py-1 text-sm font-semibold text-blue-700 hover:underline">{{ __('storefront.all_products_link') }}</a>
+            </div>
+            <div class="home-category-grid">
+                @foreach ($homeMainCategories as $homeCategory)
+                    <a href="{{ route('frontend.kategori', ['parent' => $homeCategory['slug']]) }}" class="home-category">
+                        <span class="home-category-media">
+                            @if ($homeCategory['image'] !== '')
+                                <img src="{{ $homeCategory['image'] }}" alt="" loading="lazy" />
+                            @else
+                                <i class="fi fi-rr-box" aria-hidden="true"></i>
+                            @endif
+                        </span>
+                        <span class="home-category-name">{{ $homeCategory['name'] }}</span>
+                        <span class="home-category-count">{{ __('storefront.product_types', ['count' => number_format($homeCategory['count'], 0, ',', '.')]) }}</span>
+                    </a>
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     <!-- PROJECT CONSULTATION -->
     <section class="py-7 text-slate-950 sm:py-9" aria-labelledby="projectConsultationTitle">
@@ -588,7 +537,8 @@
         $homeMaterials = collect($homeMaterialKey ? ($homeVariantFacets[$homeMaterialKey]['values'] ?? []) : [])
             ->sort(fn ($a, $b) => strnatcasecmp((string) $a, (string) $b));
     @endphp
-    @if ($homeMaterials->isNotEmpty())
+    {{-- Satu pilihan saja tidak menyaring apa pun, jadi bagian ini tampil mulai dua material. --}}
+    @if ($homeMaterials->count() > 1)
         <!-- MATERIAL SECTION: klik material = saring daftar produk di bawah -->
         <section id="homeMaterialSection" class="max-w-7xl mx-auto px-4 sm:px-6 py-6" aria-labelledby="homeMaterialTitle">
             <div class="mb-4 flex items-center gap-3">
@@ -662,8 +612,13 @@
                 <!-- Sort & View -->
                 <div class="flex items-center justify-between mb-6">
                     <div>
-                        <h2 class="text-2xl font-extrabold tracking-tight text-slate-950">{{ __('storefront.best_selling_heading_lead') }} <span class="text-[var(--ec-primary-700)]">{{ __('storefront.best_selling_heading_accent') }}</span></h2>
-                        <p class="text-xs sm:text-sm text-slate-500 mt-0.5" id="productCount">{{ __('storefront.showing_products', ['count' => min(12, collect($productsJson ?? [])->count())]) }}</p>
+                        <h2 class="text-2xl font-extrabold tracking-tight text-slate-950">{{ __('storefront.featured_heading') }}</h2>
+                        <div>
+                            <p class="text-xs sm:text-sm text-slate-500 mt-0.5" id="productCount">{{ __('storefront.showing_products', ['count' => min(12, collect($productsJson ?? [])->count())]) }}</p>
+                            @if (($catalogTaxNote = \App\Support\TaxNote::forCatalog()) !== '')
+                                <p class="mt-0.5 text-xs text-slate-500" data-testid="catalog-tax-note">{{ $catalogTaxNote }}</p>
+                            @endif
+                        </div>
                     </div>
                     <div class="flex items-center gap-2 sm:gap-3">
                         <div class="flex items-center gap-2 sm:hidden">
@@ -678,10 +633,11 @@
                         </div>
                         <select id="sortSelect" onchange="sortProducts()"
                             class="hidden sm:block border border-slate-200 rounded-xl px-3 py-2 text-sm text-slate-700 outline-none focus:border-blue-400 bg-white cursor-pointer">
+                            <option value="featured" selected>{{ __('storefront.sort_featured') }}</option>
                             <option value="newest">{{ __('storefront.sort_newest') }}</option>
                             <option value="price-low">{{ __('storefront.sort_price_low') }}</option>
                             <option value="price-high">{{ __('storefront.sort_price_high') }}</option>
-                            <option value="popular" selected>{{ __('storefront.sort_best_selling') }}</option>
+                            <option value="popular">{{ __('storefront.sort_best_selling') }}</option>
                         </select>
                         <div class="flex bg-slate-100 rounded-xl p-1 gap-1">
                             <button onclick="setView('grid')" id="gridBtn" class="p-1.5 rounded-lg bg-blue-500 text-white transition-all">
@@ -700,6 +656,8 @@
 
                 <!-- Products Grid -->
                 <div id="productGrid" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-2 sm:gap-4">
+@foreach (($productsJson ?? []) as $card)<x-storefront-product-card :product="$card" wishlist="addToWishlist" />
+@endforeach
                 </div>
 
                 <div id="homeEmptyState" class="hidden rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center">
@@ -730,59 +688,20 @@
         </div>
     @endif
 
-    <!-- PRODUK REKOMENDASI SECTION -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
-        <div class="flex items-center justify-between mb-5">
-            <div class="flex items-center gap-3">
+    @if (!empty($recommendedJson))
+        <!-- PRODUK DENGAN ULASAN BAIK -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+            <div class="mb-5 flex items-center gap-3">
                 <div class="ec-section-marker"></div>
-                <h2 class="text-xl sm:text-2xl font-bold text-slate-800">Produk Rekomendasi</h2>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-800">{{ __('storefront.top_rated_heading') }}</h2>
             </div>
-            <a href="{{ route('frontend.kategori') }}"
-                class="text-blue-600 hover:text-blue-700 font-semibold text-sm flex items-center gap-1 transition-colors">
-                Lihat Semua <i class="ri-arrow-right-s-line text-base"></i>
-            </a>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4" id="rekomendasiGrid">
-            @php
-                $rekProducts = collect($recommendedJson ?? [])->values();
-            @endphp
-            @forelse ($rekProducts as $rp)
-                @php $rpVariant = collect($rp['variants'] ?? [])->pluck('value')->filter()->take(2)->implode(' · '); @endphp
-                <article class="store-product-card">
-                    <div class="store-product-media">
-                        <a href="{{ url('/detail-produk/' . $rp['slug']) }}" class="block h-full" aria-label="{{ __('storefront.view_product', ['product' => $rp['name']]) }}">
-                            <img src="{{ $rp['image'] }}" alt="{{ $rp['name'] }}" loading="lazy" />
-                        </a>
-                        @if (($rp['originalPrice'] ?? 0) > ($rp['price'] ?? 0))
-                            @php $disc = round((1 - $rp['price'] / $rp['originalPrice']) * 100); @endphp
-                            <span class="absolute left-2.5 top-2.5 rounded-md bg-rose-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">-{{ $disc }}%</span>
-                        @elseif (($rp['badge'] ?? '') === 'new')
-                            <span class="absolute left-2.5 top-2.5 rounded-md bg-blue-700 px-2 py-1 text-[10px] font-bold text-white shadow-sm">{{ __('storefront.new_badge') }}</span>
-                        @elseif (($rp['badge'] ?? '') === 'best')
-                            <span class="absolute left-2.5 top-2.5 rounded-md bg-amber-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">{{ __('storefront.best_selling_badge') }}</span>
-                        @endif
-                        <button type="button" onclick="addToWishlist({{ $rp['id'] }})" data-wishlist-btn data-product-id="{{ $rp['id'] }}" class="store-wishlist-button" aria-label="{{ __('storefront.add_to_wishlist', ['product' => $rp['name']]) }}">
-                            <svg class="h-4 w-4" fill="{{ !empty($rp['isWishlisted']) ? 'currentColor' : 'none' }}" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-                        </button>
-                    </div>
-                    <div class="store-product-body">
-                        <a href="{{ url('/detail-produk/' . $rp['slug']) }}" class="store-product-name line-clamp-2 hover:text-blue-700">{{ $rp['name'] }}</a>
-                        <p class="store-product-variant truncate">{{ $rpVariant ?: ($rp['category'] ?? __('storefront.industrial_product')) }}</p>
-                        <p class="store-product-price">Rp {{ number_format((int) ($rp['price'] ?? 0), 0, ',', '.') }}</p>
-                        <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>{{ (int) ($rp['stock'] ?? 0) > 0 ? __('storefront.stock', ['count' => number_format((int) $rp['stock'])]).' pcs' : __('storefront.out_of_stock') }} &middot; </span>{{ __('storefront.unit') }} pcs</p>
-                        <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>{{ $rp['storeName'] ?: __('storefront.industrial_partner') }}</span></p>
-                        <div class="store-product-meta">
-                            <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>{{ number_format((float) ($rp['rating'] ?? 0), 1) }} <span class="font-normal text-slate-400">({{ number_format((int) ($rp['reviews'] ?? 0)) }})</span></span>
-                            <span>{{ __('storefront.sold', ['count' => number_format((int) ($rp['sold'] ?? 0))]) }}</span>
-                        </div>
-                    </div>
-                </article>
-            @empty
-                <div class="col-span-full text-center py-10 text-slate-400 text-sm">Belum ada produk rekomendasi.</div>
-            @endforelse
-        </div>
-    </section>
+            <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-4" id="rekomendasiGrid">
+                @foreach ($recommendedJson as $rp)
+                    <x-storefront-product-card :product="$rp" wishlist="addToWishlist" />
+                @endforeach
+            </div>
+        </section>
+    @endif
 
     @if (!empty($latestPosts) && $latestPosts->isNotEmpty())
         <section class="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-10">
@@ -891,6 +810,7 @@
 @endsection
 
 @section('script')
+    @include('partials.product-card-script')
     <script>
         // PRODUCT DATA
         // Katalog per halaman dari server (FrontendController::catalogProducts); products = produk yang sudah dimuat.
@@ -900,7 +820,7 @@
         const catalogUrl = @json($catalogUrl ?? '');
         let catalogPage = 1;
         let catalogRequest = 0;
-        let catalogSort = 'sold';
+        let catalogSort = 'featured';
         const flashSaleEndAt = @json($flashSale['end_at'] ?? null);
         const isAuthenticated = @json(auth()->check());
         const loginUrl = @json(route('login'));
@@ -913,21 +833,12 @@
             displayedProductRange: @json(__('storefront.displayed_product_range', ['visible' => '__VISIBLE__', 'total' => '__TOTAL__'])),
             sortChanged: @json(__('storefront.sort_changed')),
             sortLabels: {
+                featured: @json(__('storefront.sort_featured')),
                 newest: @json(__('storefront.sort_newest')),
                 'price-low': @json(__('storefront.sort_price_low')),
                 'price-high': @json(__('storefront.sort_price_high')),
                 popular: @json(__('storefront.sort_best_selling')),
             },
-            newBadge: @json(__('storefront.new_badge')),
-            bestSellingBadge: @json(__('storefront.best_selling_badge')),
-            industrialProduct: @json(__('storefront.industrial_product')),
-            industrialPartner: @json(__('storefront.industrial_partner')),
-            stock: @json(__('storefront.stock', ['count' => '__COUNT__'])),
-            outOfStock: @json(__('storefront.out_of_stock')),
-            unit: @json(__('storefront.unit')),
-            sold: @json(__('storefront.sold', ['count' => '__COUNT__'])),
-            viewProduct: @json(__('storefront.view_product', ['product' => '__PRODUCT__'])),
-            addToWishlist: @json(__('storefront.add_to_wishlist', ['product' => '__PRODUCT__'])),
         };
         const wishedProductIds = new Set();
         const carouselTotal = document.querySelectorAll('#carouselTrack > div').length || 1;
@@ -1000,48 +911,7 @@
                 total: productsTotal,
             });
 
-            grid.innerHTML = visibleProducts.map(p => {
-                const discount = p.originalPrice > p.price ? Math.round((1 - p.price / p.originalPrice) * 100) : 0;
-                const priceLabel = `Rp ${Number(p.price).toLocaleString('id-ID')}`;
-                const badgeHtml = p.isFlashSale ?
-                    `<span class="absolute left-2.5 top-2.5 rounded-md bg-rose-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">-${discount}%</span>` :
-                    p.badge === 'new' ?
-                    `<span class="absolute left-2.5 top-2.5 rounded-md bg-blue-700 px-2 py-1 text-[10px] font-bold text-white shadow-sm">${storefrontText.newBadge}</span>` :
-                    p.badge === 'best' ?
-                    `<span class="absolute left-2.5 top-2.5 rounded-md bg-amber-500 px-2 py-1 text-[10px] font-bold text-white shadow-sm">${storefrontText.bestSellingBadge}</span>` :
-                    '';
-                const variants = Array.isArray(p.variants) ? p.variants.map(v => v.value).filter(Boolean) : [];
-                const variantLabel = variants.slice(0, 2).join(' · ') || p.category || storefrontText.industrialProduct;
-                const productUrl = `{{ url('/detail-produk') }}/${encodeURIComponent(p.slug)}`;
-                const productName = escapeHtml(p.name);
-                const sellerName = escapeHtml(p.storeName || storefrontText.industrialPartner);
-                const viewProductLabel = escapeHtml(formatStorefrontText(storefrontText.viewProduct, { product: p.name }));
-                const wishlistLabel = escapeHtml(formatStorefrontText(storefrontText.addToWishlist, { product: p.name }));
-
-                return `
-          <article class="store-product-card" data-id="${p.id}">
-            <div class="store-product-media">
-              <a href="${productUrl}" class="block h-full" aria-label="${viewProductLabel}">
-                <img src="${escapeHtml(p.image)}" alt="${productName}" loading="lazy" />
-              </a>
-              ${badgeHtml}
-              <button type="button" onclick="addToWishlist(${p.id})" data-wishlist-btn data-product-id="${p.id}" class="store-wishlist-button" aria-label="${wishlistLabel}">
-                <svg class="h-4 w-4" fill="${p.isWishlisted ? 'currentColor' : 'none'}" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
-              </button>
-            </div>
-            <div class="store-product-body">
-              <a href="${productUrl}" class="store-product-name line-clamp-2 hover:text-blue-700">${productName}</a>
-              <p class="store-product-variant truncate">${escapeHtml(variantLabel)}</p>
-              <p class="store-product-price">${priceLabel}</p>
-              <p class="mt-1 text-[11px] font-medium text-slate-500"><span data-stock-info>${Number(p.stock || 0) > 0 ? `${formatStorefrontText(storefrontText.stock, { count: Number(p.stock).toLocaleString() })} ${escapeHtml(p.unit || 'pcs')}` : storefrontText.outOfStock} &middot; </span>${storefrontText.unit} ${escapeHtml(p.unit || 'pcs')}</p>
-              <p class="store-product-seller"><i class="fi fi-rr-building shrink-0 text-[.85rem] leading-none text-blue-800" aria-hidden="true"></i><span>${sellerName}</span></p>
-              <div class="store-product-meta">
-                <span class="store-product-rating"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="m12 2.7 2.83 5.73 6.32.92-4.58 4.46 1.08 6.3L12 17.14l-5.65 2.97 1.08-6.3-4.58-4.46 6.32-.92L12 2.7Z"/></svg>${Number(p.rating || 0).toFixed(1)} <span class="font-normal text-slate-400">(${Number(p.reviews || 0).toLocaleString('id-ID')})</span></span>
-                <span>${formatStorefrontText(storefrontText.sold, { count: Number(p.sold || 0).toLocaleString() })}</span>
-              </div>
-            </div>
-          </article>`;
-            }).join('');
+            grid.innerHTML = visibleProducts.map((p) => storefrontProductCard(p, { wishlist: 'addToWishlist' })).join('');
             syncWishlistButtons();
         }
 
@@ -1352,7 +1222,7 @@
 
         function sortProducts() {
             const val = document.getElementById('sortSelect').value;
-            catalogSort = { 'price-low': 'cheap', 'price-high': 'expensive', popular: 'sold' }[val] || 'newest';
+            catalogSort = { 'price-low': 'cheap', 'price-high': 'expensive', popular: 'sold', newest: 'newest' }[val] || 'featured';
             fetchCatalog();
         }
 
@@ -1363,7 +1233,7 @@
         function cycleSortMobile() {
             const select = document.getElementById('sortSelect');
             if (!select) return;
-            const order = ['newest', 'price-low', 'price-high', 'popular'];
+            const order = ['featured', 'newest', 'price-low', 'price-high', 'popular'];
             const current = order.indexOf(select.value);
             select.value = order[(current + 1) % order.length];
             sortProducts();

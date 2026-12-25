@@ -13,26 +13,26 @@ test('mobile SPA shell supports direct routes, guards, and desktop isolation', a
 
     await page.getByRole('link', { name: 'Katalog' }).click();
     await expect(page).toHaveURL(/\/app\/categories$/);
-    await expect(page.getByRole('heading', { name: 'Katalog' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Katalog', exact: true })).toBeFocused();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Katalog', exact: true })).toBeVisible();
     await page.goBack({ waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/app\/?$/);
 
     await page.goto('/app/cart', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/app\/auth\/login\?return=\/cart$/);
-    await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
 
     await page.getByLabel('Email').fill('aliefadam21@gmail.com');
     await page.getByLabel('Password').fill('123123');
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page).toHaveURL(/\/app\/cart$/);
-    await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Keranjang', exact: true })).toBeVisible();
 
     await page.getByRole('link', { name: 'Profil' }).click();
-    await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
-    await page.getByRole('button', { name: 'Keluar' }).click();
+    await expect(page.getByRole('heading', { name: 'Profil', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Logout' }).click();
     await expect(page).toHaveURL(/\/app\/?$/);
 
     await page.setViewportSize({ width: 1440, height: 1000 });

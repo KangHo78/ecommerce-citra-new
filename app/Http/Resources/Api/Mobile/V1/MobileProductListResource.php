@@ -16,17 +16,29 @@ class MobileProductListResource extends JsonResource
         $variants = $this->productVariants;
         $prices = $variants->pluck('price')->filter(fn ($price) => $price !== null)->map(fn ($price) => (int) $price);
         $firstVariant = $variants->sortBy('price')->first();
+        $family = $this->resource->relationLoaded('familySummary') ? $this->resource->getRelation('familySummary') : null;
+        $illustration = $this->resource->relationLoaded('illustrationImage') ? $this->resource->getRelation('illustrationImage') : null;
+        $grouped = $family !== null && ! $family['single_match'];
 
         return [
             'id' => (int) $this->id,
-            'name' => (string) $this->name,
+            'name' => $grouped ? $family['name'] : (string) $this->name,
             'slug' => (string) $this->slug,
-            'image' => CatalogImageUrl::make($this->firstAvailableImagePath()),
-            'price_min' => $prices->isNotEmpty() ? $prices->min() : null,
-            'price_max' => $prices->isNotEmpty() ? $prices->max() : null,
+            'image' => CatalogImageUrl::make($illustration ?? $this->firstAvailableImagePath()),
+            'is_illustration' => $illustration !== null,
+            'price_min' => $grouped ? $family['price_min'] : ($prices->isNotEmpty() ? $prices->min() : null),
+            'price_max' => $grouped ? $family['price_max'] : ($prices->isNotEmpty() ? $prices->max() : null),
             'in_stock' => $variants->contains(fn ($variant) => StockTracking::available($variant->stock ?? 0)),
             'sku' => $firstVariant?->sku,
-            'variant_summary' => $firstVariant?->attributeSummary(),
+            // Kosong bila barang tidak punya atribut ("Varian: Standar" tidak berarti apa-apa bagi pembeli).
+            'variant_summary' => $firstVariant?->attributeValues->isNotEmpty() ? $firstVariant->attributeSummary() : '',
+            'size_count' => $family['count'] ?? 1,
+            'size_summary' => match (true) {
+                $family === null => '',
+                $grouped => __('storefront.size_range', ['count' => $family['count'], 'sizes' => $family['sizes']]),
+                default => __('storefront.other_sizes', ['count' => $family['count'] - 1]),
+            },
+            'variants_count' => $variants->count(),
             'seller' => [
                 'name' => (string) ($this->company?->name ?? ''),
                 'slug' => (string) ($this->company?->slug ?? ''),

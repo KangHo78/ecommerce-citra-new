@@ -342,7 +342,7 @@ class CartController extends Controller
         $image = trim((string) ($variant->image ?: $variant->product?->firstAvailableImagePath() ?: ''));
 
         if ($image === '') {
-            return 'https://via.placeholder.com/100x100?text=No+Image';
+            return asset('imgs/product-placeholder.svg');
         }
 
         if (

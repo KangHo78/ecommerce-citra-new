@@ -83,6 +83,7 @@ class StorefrontDesignSystemTest extends TestCase
         $this->seed();
         // Halaman depan hanya memuat halaman pertama katalog: kosongkan foto semua varian supaya pasti tampil.
         ProductVariant::query()->update(['image' => null]);
+        \App\Models\MainCategory::query()->update(['image' => null]);
 
         $this->get(route('frontend.index'))
             ->assertOk()

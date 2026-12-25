@@ -29,7 +29,7 @@
                         @endif
                     </div>
                     @if ($promo->cta_label && $promo->cta_url)
-                        <a href="{{ $promo->cta_url }}" class="inline-flex items-center justify-center rounded-full bg-orange-500 px-6 py-3 text-sm font-bold text-white hover:bg-orange-600 transition-colors">{{ $promo->cta_label }}</a>
+                        <a href="{{ $promo->cta_url }}" class="inline-flex items-center justify-center rounded-full bg-blue-600 px-6 py-3 text-sm font-bold text-white hover:bg-blue-700 transition-colors">{{ $promo->cta_label }}</a>
                     @endif
                 </div>
                 <div>

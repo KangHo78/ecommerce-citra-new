@@ -37,9 +37,8 @@ const submit = async () => {
 <template>
     <section class="mobile-screen mobile-auth-screen" aria-labelledby="mobile-route-heading">
         <RouterLink :to="{ name: 'home' }" class="mobile-back-link">← Kembali</RouterLink>
-        <span class="mobile-eyebrow">Akun customer</span>
         <h1 id="mobile-route-heading" tabindex="-1">Masuk</h1>
-        <p class="mobile-lead">Gunakan akun yang sama dengan storefront web.</p>
+        <p class="mobile-lead">Gunakan akun BOQ Anda, sama seperti di website.</p>
 
         <form class="mobile-auth-form" @submit.prevent="submit">
             <div class="mobile-field">

@@ -1,9 +1,10 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { inject, onMounted, ref } from 'vue';
 import MobileCatalogState from '../components/MobileCatalogState.vue';
 import { useImageFallback } from '../services/images';
 import { useCommerceStore } from '../stores/commerce';
 
+const config = inject('mobileConfig');
 const commerce = useCommerceStore();
 const actionError = ref('');
 const formatPrice = (value) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(value || 0);
@@ -28,7 +29,6 @@ onMounted(() => commerce.fetchCart(true).catch(() => {}));
 
 <template>
     <section class="mobile-screen mobile-cart-screen" aria-labelledby="mobile-route-heading">
-        <span class="mobile-eyebrow">Belanja member</span>
         <h1 id="mobile-route-heading" tabindex="-1">Keranjang</h1>
         <p v-if="actionError" class="mobile-alert" role="alert">{{ actionError }}</p>
 
@@ -54,6 +54,7 @@ onMounted(() => commerce.fetchCart(true).catch(() => {}));
             </article>
             <div class="mobile-cart-summary">
                 <span>Subtotal produk tersedia</span><strong>{{ formatPrice(commerce.cart.summary.subtotal) }}</strong>
+                <p v-if="config.taxNote" class="mobile-tax-note">{{ config.taxNote }}. Ongkir dihitung di checkout.</p>
                 <button type="button" class="mobile-clear-button" @click="commerce.clearCart">Kosongkan keranjang</button>
             </div>
             <div class="mobile-action-bar has-nav">

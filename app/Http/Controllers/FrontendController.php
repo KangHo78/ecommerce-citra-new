@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\ProductFamily;
+use App\Support\ProductNameSpecs;
 use App\Support\StockTracking;
+use App\Support\TaxNote;
 use App\Models\Banner;
 use App\Models\Cart;
 use App\Models\CategoryDetail;
@@ -20,7 +23,11 @@ use App\Models\TransactionProductReview;
 use App\Models\UserNotification;
 use App\Models\Wishlist;
 use App\Services\MembershipTierService;
+use App\Services\ProductFamilyService;
+use App\Services\ProductPhotoService;
 use App\Services\StorefrontCatalog;
+use App\Services\StorefrontNavigationService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -29,13 +36,14 @@ class FrontendController extends Controller
     public function index()
     {
         $catalog = $this->catalog();
-        $firstPage = $catalog->cachedFirstPage('sold', 12);
-        $recommended = $catalog->cachedFirstPage('rating', 10);
+        $firstPage = $catalog->cachedFirstPage('featured', 12);
+        // Hanya barang yang memang dinilai baik oleh pembeli; tanpa ulasan bagian ini tidak tampil.
+        $recommended = $catalog->page(StorefrontCatalog::filters(['sort' => 'rating', 'rating' => 4]), 1, 5);
         $parentCounts = $catalog->parentCounts();
         $flashSaleData = $this->buildActiveFlashSaleData();
         $mainCategories = MainCategory::query()
             ->withStorefrontProducts()
-            ->orderBy('name')
+            ->storefrontOrder()
             ->get()
             ->map(fn ($c) => [
                 'slug' => (string) $c->slug,
@@ -123,7 +131,7 @@ class FrontendController extends Controller
                 'categoryDetails' => fn ($q) => $q->withStorefrontProducts()->orderBy('name'),
                 'diagramAreas.categoryDetail',
             ])
-            ->orderBy('name')
+            ->storefrontOrder()
             ->get();
         $selectedParentSlug = (string) request()->query('parent', '');
         $selectedCategorySlug = (string) request()->query('category', '');
@@ -193,84 +201,13 @@ class FrontendController extends Controller
 
         return view('frontend.search-results', [
             'query' => $query,
-            'results' => $this->searchCards($page['data']),
+            'results' => $this->productCards($page['data'], $this->specificMatches($catalog, $filters))['home'],
             'resultsTotal' => $page['total'],
             'searchMainCategories' => $catalog->parentFacets($filters),
             'searchVariantFacets' => $catalog->variantFacets($filters),
+            'browseCategories' => app(StorefrontNavigationService::class)->megaCategories(),
             'catalogUrl' => route('frontend.catalog.products'),
         ]);
-    }
-
-    /** Kartu hasil cari untuk satu halaman produk. */
-    private function searchCards(iterable $products): array
-    {
-        $products = collect($products);
-        $soldByProduct = TransactionDetail::query()
-            ->selectRaw('product_id, SUM(quantity) as total_qty')
-            ->whereIn('product_id', $products->pluck('id'))
-            ->groupBy('product_id')
-            ->pluck('total_qty', 'product_id');
-
-        $reviewsByProduct = TransactionProductReview::query()
-            ->selectRaw('transaction_details.product_id as product_id, AVG(transaction_product_reviews.rating) as avg_rating, COUNT(*) as total_reviews')
-            ->join('transaction_details', 'transaction_details.id', '=', 'transaction_product_reviews.transaction_detail_id')
-            ->where('transaction_product_reviews.is_hidden', false)
-            ->whereIn('transaction_details.product_id', $products->pluck('id'))
-            ->groupBy('transaction_details.product_id')
-            ->get()
-            ->keyBy('product_id');
-
-        $items = $products->map(function ($product) use ($soldByProduct, $reviewsByProduct) {
-            $variant = $product->productVariants->first();
-            if (! $variant) {
-                return null;
-            }
-
-            $basePrice = (int) $variant->price;
-            $flashItem = $product->flashSaleItems->first(function ($item) {
-                $sale = $item->flashSale;
-                if (! $sale || ! $item->is_active || $sale->status !== 'active') {
-                    return false;
-                }
-                $now = now();
-
-                return $sale->start_at && $sale->end_at && $now->between($sale->start_at, $sale->end_at);
-            });
-
-            $price = $flashItem ? (int) $flashItem->discount_price : $basePrice;
-            $reviewAgg = $reviewsByProduct->get($product->id);
-            $rating = $reviewAgg ? (float) $reviewAgg->avg_rating : 0;
-            $reviews = $reviewAgg ? (int) $reviewAgg->total_reviews : 0;
-            $sold = (int) ($soldByProduct[$product->id] ?? 0);
-
-            return [
-                'id' => (int) $product->id,
-                'slug' => (string) $product->slug,
-                'name' => (string) $product->name,
-                'category' => (string) ($product->mainCategory?->name ?? '-'),
-                'category_detail' => (string) ($product->categoryDetail?->name ?? ''),
-                'categorySlug' => (string) ($product->categoryDetail?->slug ?? ''),
-                'parentCategorySlug' => (string) ($product->mainCategory?->slug ?? ''),
-                'variant' => $variant->attributeSummary(),
-                'variants' => $product->productVariants
-                    ->flatMap(fn ($pv) => $this->buildVariantFilterPairs($product, $pv))
-                    ->unique(fn ($item) => strtolower($item['key'].'|'.$item['value']))
-                    ->values()
-                    ->all(),
-                'price' => $price,
-                'originalPrice' => $basePrice,
-                'stock' => StockTracking::forDisplay($variant->stock ?? 0),
-                'unit' => 'pcs',
-                'isFlashSale' => (bool) $flashItem,
-                'sold' => $sold,
-                'rating' => round($rating, 1),
-                'reviews' => $reviews,
-                'image' => $this->resolveProductVariantImageUrl($product, $variant, '400x400'),
-                'storeName' => (string) ($product->company?->name ?? ''),
-            ];
-        })->filter()->values()->all();
-
-        return $items;
     }
 
     public function detailProduk(?string $slug = null)
@@ -312,8 +249,9 @@ class FrontendController extends Controller
             ->values()
             ->all();
 
+        $illustration = app(ProductPhotoService::class)->illustrations([$product])[(int) $product->id] ?? null;
         if (empty($galleryImages)) {
-            $galleryImages = [asset('imgs/product-placeholder.svg')];
+            $galleryImages = [$illustration !== null ? $this->normalizeImageUrl($illustration) : asset('imgs/product-placeholder.svg')];
         }
 
         $image = $galleryImages[0];
@@ -568,19 +506,8 @@ class FrontendController extends Controller
                 ->all(),
         ]);
 
-        $relatedProducts = $this->buildRelatedProducts($product->id, $product->main_category_id);
-        $sameStoreProductIds = $product->company_id
-            ? Product::query()
-                ->storefrontVisible()
-                ->where('company_id', $product->company_id)
-                ->where('id', '!=', $product->id)
-                ->latest('id')
-                ->limit(10)
-                ->pluck('id')
-                ->map(fn ($id) => (int) $id)
-                ->all()
-            : [];
-        $sameStoreProducts = $this->buildProductCardsByIds($sameStoreProductIds);
+        $relatedProducts = $this->buildRelatedProducts($product, $product->category_detail_id ? 'category_detail_id' : 'main_category_id');
+        $sameStoreProducts = $product->company_id ? $this->buildRelatedProducts($product, 'company_id', 5) : [];
 
         return view('frontend.detail-produk', [
             'productData' => [
@@ -592,6 +519,9 @@ class FrontendController extends Controller
                 'categoryUrlName' => $this->mapCategoryPageCategory($product->categoryDetail?->name ?? $product->mainCategory?->name),
                 'image' => $image,
                 'images' => $galleryImages,
+                'isIllustration' => $illustration !== null,
+                // Hanya bila ERP belum mengirim atribut; atribut asli selalu lebih dipercaya.
+                'nameSpecs' => $variantGroups === [] ? ProductNameSpecs::parse((string) $product->name) : [],
                 'price' => $price,
                 'origPrice' => $origPrice,
                 'sold' => $sold,
@@ -607,6 +537,9 @@ class FrontendController extends Controller
                 'flashSaleEndAt' => $isFlashSale ? optional($activeFlashSaleItem->flashSale?->end_at)?->toIso8601String() : null,
                 'isRedeemProduct' => (bool) $product->is_redeem_product,
                 'redeemPoints' => (int) ($product->redeem_points ?? 0),
+                'sizes' => app(ProductFamilyService::class)->sizes($product),
+                'familyName' => ProductFamily::parse((string) $product->name)['name'],
+                'tax' => TaxNote::forCompany($product->company_id),
                 'variantName' => $variant->attributeSummary(),
                 'variantValue' => $variant->skuLabel(),
                 'sku' => (string) $variant->sku,
@@ -619,7 +552,7 @@ class FrontendController extends Controller
                         ->exists()
                     : false,
                 'variantOptions' => $product->productVariants
-                    ->map(function ($pv) use ($product, $isFlashSale, $flashSalePrice) {
+                    ->map(function ($pv) use ($product, $isFlashSale, $flashSalePrice, $illustration, $image) {
                         $basePrice = (int) $pv->price;
                         $displayPrice = $isFlashSale && $flashSalePrice ? (int) $flashSalePrice : $basePrice;
 
@@ -629,7 +562,7 @@ class FrontendController extends Controller
                             'sku' => (string) $pv->sku,
                             'summary' => $pv->attributeSummary(),
                             'attributes' => $this->buildVariantAttributeMap($pv),
-                            'image' => $this->resolveProductVariantImageUrl($product, $pv, '700x700'),
+                            'image' => $illustration !== null ? $image : $this->resolveProductVariantImageUrl($product, $pv, '700x700'),
                             'price' => $basePrice,
                             'displayPrice' => $displayPrice,
                             'stock' => StockTracking::forDisplay($pv->stock),
@@ -651,126 +584,33 @@ class FrontendController extends Controller
         ]);
     }
 
+    /** @param  list<int>  $ids  urutan kartu mengikuti urutan id */
     private function buildProductCardsByIds(array $ids): array
     {
-        if (empty($ids)) {
+        if ($ids === []) {
             return [];
         }
 
         $products = Product::query()
-            ->with(['company', 'productVariants.variant', 'productVariants.attributeValues.definition', 'flashSaleItems.flashSale'])
+            ->with(StorefrontCatalog::CARD_RELATIONS)
             ->storefrontVisible()
             ->whereIn('id', $ids)
             ->get()
             ->sortBy(fn ($product) => array_search((int) $product->id, $ids, true));
 
-        return $products->map(function ($product) {
-            $variant = $product->productVariants->first();
-            if (! $variant) {
-                return null;
-            }
-
-            $basePrice = (int) $variant->price;
-            $activeFlashSaleItem = $product->flashSaleItems->first(function ($item) {
-                $sale = $item->flashSale;
-
-                return $sale && $item->is_active && $sale->status === 'active' && $sale->start_at && $sale->end_at && now()->between($sale->start_at, $sale->end_at);
-            });
-
-            return [
-                'name' => (string) $product->name,
-                'price' => $activeFlashSaleItem ? (int) $activeFlashSaleItem->discount_price : $basePrice,
-                'image' => $this->resolveProductVariantImageUrl($product, $variant, '300x300'),
-                'rating' => 0,
-                'reviews' => 0,
-                'sold' => 0,
-                'variant' => $variant->attributeSummary(),
-                'url' => route('frontend.detail-produk', ['slug' => $product->slug]),
-                'storeName' => (string) ($product->company?->name ?? ''),
-            ];
-        })->filter()->values()->all();
+        return $this->productCards($products)['home'];
     }
 
-    private function buildRelatedProducts(int $excludeProductId, ?int $mainCategoryId): array
+    /** Jenis lain (bukan ukuran lain dari barang ini), dari kategori yang sama dulu. */
+    private function buildRelatedProducts(Product $product, ?string $scopeColumn, int $limit = 10): array
     {
-        $deliveredStatuses = ['paid', 'settlement', 'capture', 'process', 'processing', 'kirim', 'shipping', 'shipped', 'selesai', 'completed', 'delivered'];
+        $candidates = Product::query()->storefrontVisible()->where('products.id', '!=', $product->id)
+            ->when($product->family_key !== null, fn ($q) => $q->where(fn ($other) => $other->whereNull('products.family_key')->orWhere('products.family_key', '!=', $product->family_key)));
+        $take = fn (Builder $query) => ProductFamilyService::collapse($query)->with(StorefrontCatalog::CARD_RELATIONS)->latest('products.id')->limit($limit)->get();
 
-        $query = Product::with(['company', 'mainCategory', 'categoryDetail', 'productVariants.variant', 'productVariants.attributeValues.definition', 'flashSaleItems.flashSale'])
-            ->storefrontVisible()
-            ->where('id', '!=', $excludeProductId);
+        $products = $scopeColumn !== null && $product->{$scopeColumn} ? $take((clone $candidates)->where('products.'.$scopeColumn, $product->{$scopeColumn})) : collect();
 
-        if ($mainCategoryId) {
-            $query->where('main_category_id', $mainCategoryId);
-        }
-
-        $products = $query->latest()->limit(20)->get();
-
-        if ($products->isEmpty()) {
-            $products = Product::with(['company', 'mainCategory', 'categoryDetail', 'productVariants.variant', 'productVariants.attributeValues.definition', 'flashSaleItems.flashSale'])
-                ->storefrontVisible()
-                ->where('id', '!=', $excludeProductId)
-                ->latest()
-                ->limit(10)
-                ->get();
-        }
-
-        $productIds = $products->pluck('id')->filter()->all();
-
-        $soldMap = TransactionDetail::query()
-            ->selectRaw('product_id, SUM(quantity) as sold_qty')
-            ->whereIn('product_id', $productIds)
-            ->whereHas('transaction', fn ($q) => $q->whereIn(DB::raw('LOWER(status)'), $deliveredStatuses))
-            ->groupBy('product_id')
-            ->pluck('sold_qty', 'product_id');
-
-        $reviewStats = TransactionProductReview::query()
-            ->join('transaction_details', 'transaction_details.id', '=', 'transaction_product_reviews.transaction_detail_id')
-            ->selectRaw('transaction_details.product_id as product_id, AVG(transaction_product_reviews.rating) as avg_rating, COUNT(transaction_product_reviews.id) as total_reviews')
-            ->where('transaction_product_reviews.is_hidden', false)
-            ->whereIn('transaction_details.product_id', $productIds)
-            ->groupBy('transaction_details.product_id')
-            ->get()
-            ->keyBy('product_id');
-
-        return $products->take(10)->map(function ($product) use ($soldMap, $reviewStats) {
-            $variant = $product->productVariants->first();
-            if (! $variant) {
-                return null;
-            }
-
-            $price = (int) $variant->price;
-            $stat = $reviewStats->get($product->id);
-            $rating = $stat ? round((float) $stat->avg_rating, 1) : 0.0;
-            $reviews = $stat ? (int) $stat->total_reviews : 0;
-
-            $activeFlashSaleItem = $product->flashSaleItems->first(function ($item) {
-                $sale = $item->flashSale;
-                if (! $sale || ! $item->is_active || $sale->status !== 'active') {
-                    return false;
-                }
-                $now = now();
-
-                return $sale->start_at && $sale->end_at && $now->between($sale->start_at, $sale->end_at);
-            });
-            $isFlashSale = (bool) $activeFlashSaleItem;
-            $flashSalePrice = $isFlashSale ? (int) $activeFlashSaleItem->discount_price : null;
-            $displayPrice = $isFlashSale ? $flashSalePrice : $price;
-
-            return [
-                'id' => (int) $product->id,
-                'slug' => (string) $product->slug,
-                'name' => (string) $product->name,
-                'image' => $this->resolveProductVariantImageUrl($product, $variant, '400x400'),
-                'price' => $displayPrice,
-                'originalPrice' => $price,
-                'rating' => $rating,
-                'reviews' => $reviews,
-                'sold' => (int) ($soldMap[$product->id] ?? 0),
-                'variant' => $variant->attributeSummary(),
-                'isFlashSale' => $isFlashSale,
-                'storeName' => (string) ($product->company?->name ?? ''),
-            ];
-        })->filter()->values()->all();
+        return $this->productCards($products->isNotEmpty() ? $products : $take($candidates))['home'];
     }
 
     public function checkout()
@@ -893,13 +733,18 @@ class FrontendController extends Controller
 
     /**
      * Kartu produk untuk tampilan katalog (beranda, kategori). Hanya untuk produk satu halaman; data terjual, ulasan,
-     * dan wishlist dihitung untuk produk itu saja. $offset = posisi produk pertama (penanda "terlaris"/"baru").
+     * dan wishlist dihitung untuk produk itu saja.
+     *
+     * Barang yang punya ukuran lain tampil sebagai satu jenis ("10 ukuran: 1/2" - 6""), kecuali saringan ($matches)
+     * hanya cocok dengan satu ukuran.
      *
      * @return array{home: list<array>, category: list<array>}
      */
-    private function productCards(iterable $products, int $offset = 0): array
+    private function productCards(iterable $products, ?Builder $matches = null): array
     {
         $products = collect($products);
+        $families = app(ProductFamilyService::class)->summaries($products, $matches);
+        $illustrations = app(ProductPhotoService::class)->illustrations($products);
         $deliveredStatuses = StorefrontCatalog::DELIVERED;
         $productIds = $products->pluck('id')->filter()->values()->all();
 
@@ -933,14 +778,16 @@ class FrontendController extends Controller
         $home = [];
         $category = [];
 
-        foreach ($products->values() as $i => $product) {
-            $idx = $offset + $i;
+        $badges = $this->catalog()->badges();
+
+        foreach ($products as $product) {
             $variant = $product->productVariants->first();
             if (! $variant) {
                 continue;
             }
 
-            $image = $this->resolveProductVariantImageUrl($product, $variant, '400x400');
+            $illustration = $illustrations[(int) $product->id] ?? null;
+            $image = $illustration !== null ? $this->normalizeImageUrl($illustration) : $this->resolveProductVariantImageUrl($product, $variant, '400x400');
             $variantFilters = $product->productVariants
                 ->flatMap(fn ($pv) => $this->buildVariantFilterPairs($product, $pv))
                 ->unique(fn ($item) => strtolower($item['key'].'|'.$item['value']))
@@ -993,17 +840,28 @@ class FrontendController extends Controller
             $badge = null;
             if ($isFlashSale) {
                 $badge = 'promo';
-            } elseif ($idx % 5 === 1) {
-                $badge = 'best';
-            } elseif ($idx % 5 === 2) {
-                $badge = 'new';
+            } else {
+                $badge = $badges[(int) $product->id] ?? null;
+            }
+
+            $name = (string) $product->name;
+            $subtitle = $this->cardSubtitle($product, $variantFilters);
+            $family = $isFlashSale ? null : ($families[(int) $product->id] ?? null);
+            if ($family !== null && $family['single_match']) {
+                $subtitle = __('storefront.other_sizes', ['count' => $family['count'] - 1]);
+            } elseif ($family !== null) {
+                $name = $family['name'];
+                $subtitle = __('storefront.size_range', ['count' => $family['count'], 'sizes' => $family['sizes']]);
+                $displayPrice = $originalPrice = $family['price_min'] ?: $displayPrice;
+                $displayPriceMax = $originalPriceMax = max($displayPrice, $family['price_max']);
             }
 
             $home[] = [
                 'id' => $product->id,
                 'productVariantId' => (int) $variant->id,
                 'slug' => $product->slug,
-                'name' => $product->name,
+                'name' => $name,
+                'sizeCount' => $family['count'] ?? 1,
                 'price' => $displayPrice,
                 'priceMax' => $displayPriceMax,
                 'originalPrice' => $originalPrice,
@@ -1015,7 +873,9 @@ class FrontendController extends Controller
                 'rating' => round($rating, 1),
                 'reviews' => $reviews,
                 'image' => $image,
+                'isIllustration' => $illustration !== null,
                 'variants' => $variantFilters,
+                'subtitle' => $subtitle,
                 'variantCombinations' => $variantCombinations,
                 'badge' => $badge,
                 'sold' => $sold,
@@ -1031,7 +891,8 @@ class FrontendController extends Controller
                 'id' => $product->id,
                 'productVariantId' => (int) $variant->id,
                 'slug' => $product->slug,
-                'name' => $product->name,
+                'name' => $name,
+                'sizeCount' => $family['count'] ?? 1,
                 'price' => $displayPrice,
                 'priceMax' => $displayPriceMax,
                 'origPrice' => $originalPrice,
@@ -1043,7 +904,9 @@ class FrontendController extends Controller
                 'rating' => round($rating, 1),
                 'reviews' => $reviews,
                 'image' => $image,
+                'isIllustration' => $illustration !== null,
                 'variants' => $variantFilters,
+                'subtitle' => $subtitle,
                 'variantCombinations' => $variantCombinations,
                 'badge' => $badge,
                 'sold' => $sold,
@@ -1062,15 +925,30 @@ class FrontendController extends Controller
         ];
     }
 
+    /** Produk yang cocok dengan kata cari/atribut, untuk mengenali pencarian yang menunjuk satu ukuran saja. */
+    private function specificMatches(StorefrontCatalog $catalog, array $filters): ?Builder
+    {
+        return $filters['q'] !== '' || $filters['variants'] !== [] ? $catalog->matches($filters) : null;
+    }
+
+    /** Baris kedua kartu: spesifikasi yang membedakan barang; kategori bila barang belum punya atribut. */
+    private function cardSubtitle(Product $product, array $filters): string
+    {
+        $values = collect($filters)->unique('key')->pluck('value')->filter()->take(3);
+
+        return $values->isNotEmpty()
+            ? $values->implode(', ')
+            : (string) ($product->categoryDetail?->name ?? $product->mainCategory?->name ?? __('storefront.industrial_product'));
+    }
+
     /** Satu halaman katalog (JSON) untuk beranda, kategori, dan cari: saringan dan urutan dikerjakan di database. */
     public function catalogProducts(Request $request)
     {
         $filters = StorefrontCatalog::filters($request->query());
         $catalog = $this->catalog();
         $page = $catalog->page($filters, (int) $request->query('page', 1), (int) $request->query('per_page', 12));
-        $cards = $request->query('view') === 'search' ? [] : $this->productCards($page['data'], ($page['page'] - 1) * $page['per_page']);
-        $view = in_array($request->query('view'), ['home', 'search'], true) ? $request->query('view') : 'category';
-        $result = ['data' => $view === 'search' ? $this->searchCards($page['data']) : $cards[$view], 'total' => $page['total'], 'page' => $page['page'], 'per_page' => $page['per_page'], 'last_page' => $page['last_page']];
+        $shape = in_array($request->query('view'), ['home', 'search'], true) ? 'home' : 'category';
+        $result = ['data' => $this->productCards($page['data'], $this->specificMatches($catalog, $filters))[$shape], 'total' => $page['total'], 'page' => $page['page'], 'per_page' => $page['per_page'], 'last_page' => $page['last_page']];
         if ($request->boolean('facets')) {
             $result['facets'] = ['items' => $catalog->itemFacets($filters), 'parents' => $catalog->parentFacets($filters), 'variants' => $catalog->variantFacets([...$filters, 'variants' => []])];
         }

@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const adminPages = [
-    ['/admin/settings', 1],
+    ['/admin/settings', 2],
     ['/admin/banners/create', 1],
     ['/admin/main-categories/create', 1],
     ['/admin/products', 1],

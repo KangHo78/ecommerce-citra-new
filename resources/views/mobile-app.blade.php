@@ -33,6 +33,7 @@
             data-logo-url="{{ !empty($appStoreLogoUrl) ? $appStoreLogoUrl : asset('logo/BOQ.CO.ID/BOQ.CO.ID-1.png') }}"
             data-boqi-mascot-url="{{ asset('imgs/boqi/iboq-mascot.webp') }}"
             data-support-whatsapp="{{ trim((string) ($appStoreSettings['social_whatsapp'] ?? '')) }}"
+            data-tax-note="{{ \App\Support\TaxNote::forCatalog() }}"
             data-app-version="{{ $mobileAppVersion }}"
             data-api-base="/api/mobile/v1"
             data-pilot="{{ config('mobile-spa.pilot') ? 'true' : 'false' }}"

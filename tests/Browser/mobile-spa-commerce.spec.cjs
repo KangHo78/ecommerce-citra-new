@@ -27,37 +27,37 @@ test('member can add cart, checkout safely, and manage wishlist', async ({ page 
     await expect(page.getByText('Produk disimpan ke wishlist.')).toBeVisible();
 
     await page.getByRole('link', { name: 'Keranjang' }).click();
-    await expect(page.getByRole('heading', { name: 'Keranjang' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Keranjang', exact: true })).toBeVisible();
     await expect(page.locator('.mobile-cart-item')).toContainText('Baut Mur Baja 10.9');
     await page.getByRole('button', { name: 'Tambah Baut Mur Baja 10.9' }).click();
     await expect(page.locator('.mobile-cart-item')).toContainText('2');
     await page.getByRole('link', { name: 'Lanjut Checkout' }).click();
-    await expect(page.getByRole('heading', { name: 'Checkout' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Checkout', exact: true })).toBeVisible();
     await expect(page.getByText(/JNE.*REG/)).toBeVisible();
     await page.getByRole('button', { name: 'Buat Pesanan' }).click();
-    await expect(page.getByRole('heading', { name: 'Pembayaran' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pembayaran', exact: true })).toBeVisible();
     await expect(page.getByText('menunggu_verifikasi')).toBeVisible();
 
     await page.goto('/app/account', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Profil' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Biodata' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Profil', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Lihat biodata' })).toBeVisible();
     await page.getByRole('link', { name: /Pesanan/ }).click();
-    await expect(page.getByRole('heading', { name: 'Transaksi' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Transaksi', exact: true })).toBeVisible();
     await expect(page.locator('.mobile-order-card').first()).toBeVisible();
     await page.locator('.mobile-order-card').first().click();
-    await expect(page.getByRole('heading', { name: 'Detail Pesanan' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Detail Pesanan', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Lihat Invoice' })).toBeVisible();
 
     await page.goto('/app/account', { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /Notifikasi/ }).click();
-    await expect(page.getByRole('heading', { name: 'Notifikasi' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Notifikasi', exact: true })).toBeVisible();
 
     await page.goto('/app/account', { waitUntil: 'domcontentloaded' });
     await page.getByRole('link', { name: /Wishlist/ }).click();
-    await expect(page.getByRole('heading', { name: 'Wishlist' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wishlist', exact: true })).toBeVisible();
     await expect(page.locator('.mobile-product-card')).toContainText('Baut Mur Baja 10.9');
     await page.getByRole('button', { name: 'Hapus Baut Mur Baja 10.9 dari wishlist' }).click();
-    await expect(page.getByRole('heading', { name: 'Wishlist masih kosong' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wishlist masih kosong', exact: true })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
 });
@@ -71,7 +71,7 @@ test('registration creates a normalized session and session expiry returns to lo
     await page.getByLabel('Ulangi password').fill('secret123');
     await page.getByRole('button', { name: 'Buat Akun' }).click();
     await expect(page).toHaveURL(/\/app\/wishlist$/);
-    await expect(page.getByRole('heading', { name: 'Wishlist' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Wishlist', exact: true })).toBeVisible();
 
     await page.route('**/api/mobile/v1/cart', async (route) => {
         await route.fulfill({
@@ -82,7 +82,7 @@ test('registration creates a normalized session and session expiry returns to lo
     });
     await page.goto('/app/cart', { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(/\/app\/auth\/login\?return=\/cart$/);
-    await expect(page.getByRole('heading', { name: 'Masuk' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Masuk', exact: true })).toBeVisible();
 });
 
 test('checkout retry reuses idempotency key after a lost server response', async ({ page }) => {
@@ -115,7 +115,7 @@ test('checkout retry reuses idempotency key after a lost server response', async
     await page.getByRole('button', { name: 'Buat Pesanan' }).click();
     await expect(page.getByText('Simulasi respons server hilang.')).toBeVisible();
     await page.getByRole('button', { name: 'Buat Pesanan' }).click();
-    await expect(page.getByRole('heading', { name: 'Pembayaran' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pembayaran', exact: true })).toBeVisible();
     expect(idempotencyKeys).toHaveLength(2);
     expect(idempotencyKeys[0]).toBe(idempotencyKeys[1]);
 });

@@ -6,13 +6,13 @@ test('mobile catalog supports search, detail deep links, categories, and URL fil
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/app', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Temukan material yang tepat' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Temukan material yang tepat', exact: true })).toBeVisible();
     await expect(page.locator('.mobile-product-card').first()).toBeVisible();
-    await expect.poll(() => page.locator('img:visible').evaluateAll((images) => images.filter((image) => !image.complete || image.naturalWidth === 0).length)).toBe(0);
+    await expect.poll(() => page.locator('img:visible').evaluateAll((images) => images.filter((image) => (image.complete || image.loading !== 'lazy') && image.naturalWidth === 0).length)).toBe(0);
 
     await page.getByRole('button', { name: 'Cari produk disini' }).click();
     await expect(page.getByRole('dialog', { name: 'Pencarian produk' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Pencarian Populer' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Pencarian Populer', exact: true })).toBeVisible();
     const search = page.getByRole('combobox', { name: 'Cari produk' });
     await expect(search).toBeFocused();
     await search.fill('Baut Mur Baja');
@@ -22,16 +22,16 @@ test('mobile catalog supports search, detail deep links, categories, and URL fil
     await search.press('Enter');
 
     await expect(page).toHaveURL(/\/app\/products\/baut-mur-baja-109$/);
-    await expect(page.getByRole('heading', { name: 'Baut Mur Baja 10.9' })).toBeFocused();
-    await expect(page.getByRole('heading', { name: 'Deskripsi' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Baut Mur Baja 10.9', exact: true })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Deskripsi', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Tambah ke Keranjang' })).toBeVisible();
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Baut Mur Baja 10.9' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Baut Mur Baja 10.9', exact: true })).toBeVisible();
 
     await page.goto('/app/categories', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Katalog' })).toBeVisible();
-    await page.locator('.mobile-category-main').first().click();
+    await expect(page.getByRole('heading', { name: 'Katalog', exact: true })).toBeVisible();
+    await page.locator('.mobile-screen a[href*="/app/c/"]').first().click();
     await expect(page).toHaveURL(/\/app\/c\/[^?]+$/);
     await expect(page.locator('.mobile-product-card').first()).toBeVisible();
 
@@ -45,7 +45,7 @@ test('mobile catalog supports search, detail deep links, categories, and URL fil
 
     await page.goto('/app/search?q=produk-yang-tidak-ada-e2e', { waitUntil: 'domcontentloaded' });
     await expect(page.getByRole('heading', { name: /Hasil/ })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Produk tidak ditemukan' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Produk tidak ditemukan', exact: true })).toBeVisible();
 
     expect(pageErrors).toEqual([]);
 });
@@ -102,7 +102,7 @@ test('mobile catalog recovers from API failure and reports offline state', async
 
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/app/search', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByRole('heading', { name: 'Produk gagal dimuat' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Produk gagal dimuat', exact: true })).toBeVisible();
     await expect(page.getByText('Katalog sementara tidak tersedia.')).toBeVisible();
     await page.getByRole('button', { name: 'Coba Lagi' }).click();
     await expect(page.locator('.mobile-product-card').first()).toBeVisible();

@@ -72,7 +72,7 @@ const banners = computed(() => {
 // Fallback/loading slides have light tops; admins set the tone per "Hero Mobile" banner.
 const headerTone = computed(() => banners.value[activeBanner.value]?.tone || 'light');
 const promoBanners = computed(() => home.value?.banners || []);
-const greeting = computed(() => (session.user ? `Halo, ${session.user.name.split(' ')[0]}` : 'Material & perlengkapan proyek'));
+const greeting = computed(() => (session.user ? `Halo, ${session.user.name.split(' ')[0]}` : 'Material proyek'));
 
 const shortcuts = [
     { label: 'Produk Terbaru', icon: 'sparkle', tone: 'sky', to: { name: 'search', query: { sort: 'newest' } } },
@@ -257,19 +257,19 @@ onBeforeUnmount(() => {
                 <div class="mobile-home-categories">
                     <RouterLink v-for="category in home.categories" :key="category.id" :to="{ name: 'category-products', params: { slug: category.slug } }">
                         <strong>{{ category.name }}</strong>
-                        <small>{{ category.products_count }} produk</small>
+                        <small>{{ category.products_count }} jenis</small>
                         <img :src="category.image || '/imgs/product-placeholder.svg'" alt="" @error="useImageFallback" />
                     </RouterLink>
                 </div>
 
                 <div class="mobile-section-heading mobile-section-row">
-                    <h2>Produk Terbaru</h2>
+                    <h2>Produk Pilihan</h2>
                     <RouterLink :to="{ name: 'search' }">Lihat semua <MobileIcon name="chevron" :size="16" /></RouterLink>
                 </div>
                 <div v-if="home.featured_products.length" class="mobile-product-rail">
                     <MobileProductCard v-for="product in home.featured_products" :key="product.id" :product="product" eager />
                 </div>
-                <MobileCatalogState v-else title="Belum ada produk" message="Produk terbaru akan tampil di sini." />
+                <MobileCatalogState v-else title="Belum ada produk" message="Produk pilihan akan tampil di sini." />
             </template>
         </div>
     </section>

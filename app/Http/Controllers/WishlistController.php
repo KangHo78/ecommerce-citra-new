@@ -137,7 +137,7 @@ class WishlistController extends Controller
     private function resolveImage(string $image): string
     {
         if ($image === '') {
-            return 'https://via.placeholder.com/300x300?text=No+Image';
+            return asset('imgs/product-placeholder.svg');
         }
 
         if (

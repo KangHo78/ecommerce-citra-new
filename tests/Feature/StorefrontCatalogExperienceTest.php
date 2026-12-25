@@ -46,7 +46,7 @@ class StorefrontCatalogExperienceTest extends TestCase
             ->assertOk()
             ->assertSee('"unit":"pcs"', false)
             ->assertSee('"stock":', false)
-            ->assertSee('Satuan pcs');
+            ->assertSee('<small>/ pcs</small>', false);
 
         $this->get(route('frontend.kategori'))
             ->assertOk()
@@ -58,6 +58,15 @@ class StorefrontCatalogExperienceTest extends TestCase
             ->assertSee('"unit":"pcs"', false)
             ->assertSee('"stock":', false)
             ->assertSee('content="noindex, follow"', false);
+    }
+
+    public function test_cards_hide_empty_ratings_sales_and_meaningless_variants(): void
+    {
+        $this->seed();
+
+        $this->get(route('frontend.index'))->assertOk()
+            ->assertDontSee('Terjual 0')
+            ->assertDontSee('Varian: Standar');
     }
 
     public function test_expired_promotions_are_not_rendered_as_active(): void
